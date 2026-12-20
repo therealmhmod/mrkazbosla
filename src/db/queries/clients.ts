@@ -1,0 +1,110 @@
+import "server-only";
+
+import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+
+import { clientSpecialistLinks, clients, specialists, type Db } from "@/db";
+
+export type ClientRow = typeof clients.$inferSelect;
+
+export type ClientListFilters = {
+  query?: string;
+  status?: string;
+  specialistId?: string;
+  includeArchived?: boolean;
+  page?: number;
+  pageSize?: number;
+};
+
+export async function listClients(db: Db, filters: ClientListFilters = {}) {
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+
+  const conditions = [];
+  if (!filters.includeArchived) conditions.push(isNull(clients.archivedAt));
+  if (filters.status) conditions.push(eq(clients.status, filters.status));
+  const q = filters.query?.trim();
+  if (q) {
+    conditions.push(
+      or(ilike(clients.fullName, `%${q}%`), ilike(clients.phone, `%${q}%`)),
+    );
+  }
+  if (filters.specialistId) {
+    const linked = db
+      .select({ clientId: clientSpecialistLinks.clientId })
+      .from(clientSpecialistLinks)
+      .where(eq(clientSpecialistLinks.specialistId, filters.specialistId));
+    conditions.push(inArray(clients.id, linked));
+  }
+
+  const where = conditions.length ? and(...conditions) : undefined;
+  const [rows, totalRows] = await Promise.all([
+    db
+      .select()
+      .from(clients)
+      .where(where)
+      .orderBy(desc(clients.createdAt))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db.select({ value: count() }).from(clients).where(where),
+  ]);
+
+  return { rows, total: totalRows[0]?.value ?? 0, page, pageSize };
+}
+
+export async function getClientById(db: Db, id: string): Promise<ClientRow | null> {
+  const [row] = await db.select().from(clients).where(eq(clients.id, id)).limit(1);
+  return row ?? null;
+}
+
+/** Ongoing (not explicitly ended) specialists for a client, for list/profile display. */
+export async function getOngoingSpecialists(db: Db, clientId: string) {
+  return db
+    .select({ specialist: specialists })
+    .from(clientSpecialistLinks)
+    .innerJoin(specialists, eq(clientSpecialistLinks.specialistId, specialists.id))
+    .where(
+      and(
+        eq(clientSpecialistLinks.clientId, clientId),
+        isNull(clientSpecialistLinks.endedAt),
+      ),
+    );
+}
+
+/** Map of clientId -> ongoing specialist rows for list pages. */
+export async function getOngoingSpecialistsByClient(db: Db, clientIds: string[]) {
+  if (!clientIds.length) return new Map<string, Array<typeof specialists.$inferSelect>>();
+  const rows = await db
+    .select({ clientId: clientSpecialistLinks.clientId, specialist: specialists })
+    .from(clientSpecialistLinks)
+    .innerJoin(specialists, eq(clientSpecialistLinks.specialistId, specialists.id))
+    .where(
+      and(
+        inArray(clientSpecialistLinks.clientId, clientIds),
+        isNull(clientSpecialistLinks.endedAt),
+      ),
+    );
+  const map = new Map<string, Array<typeof specialists.$inferSelect>>();
+  for (const row of rows) {
+    const list = map.get(row.clientId) ?? [];
+    list.push(row.specialist);
+    map.set(row.clientId, list);
+  }
+  return map;
+}
+
+export async function searchClientsByNameOrPhone(db: Db, query: string, limit = 10) {
+  const q = query.trim();
+  if (!q) return [];
+  const like = `%${q}%`;
+  return db
+    .select()
+    .from(clients)
+    .where(
+      and(
+        isNull(clients.archivedAt),
+        or(ilike(clients.fullName, like), ilike(clients.phone, like)),
+      ),
+    )
+    .orderBy(clients.fullName)
+    .limit(limit);
+}

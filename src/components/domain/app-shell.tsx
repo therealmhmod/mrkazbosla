@@ -106,7 +106,7 @@ function Topbar({ pathname, userLabel }: { pathname: string; userLabel: string }
   void pathname;
   return (
     <header className="no-print sticky top-0 z-30 flex items-center gap-3 h-16 px-4 lg:px-8 border-b border-line bg-card/95 backdrop-blur">
-      <form action="/clients" method="get" className="relative flex-1 max-w-xl" role="search">
+      <form action="/clients" method="get" className="relative flex-1 min-w-0 max-w-xl" role="search">
         <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
           <Search className="w-4 h-4" aria-hidden="true" />
         </span>
@@ -270,7 +270,7 @@ export function AppShell({
       <Sidebar pathname={pathname} userLabel={userLabel} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar pathname={pathname} userLabel={userLabel} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8">{children}</main>
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8">{children}</main>
       </div>
       <MobileNav pathname={pathname} />
     </div>

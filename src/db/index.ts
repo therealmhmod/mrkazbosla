@@ -8,6 +8,8 @@ import { getDatabaseUrl } from "@/lib/env";
 
 import * as schema from "./schema";
 
+export * from "./schema";
+
 export type Db = PostgresJsDatabase<typeof schema>;
 
 /**

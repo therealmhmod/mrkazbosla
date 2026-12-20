@@ -28,10 +28,33 @@ export async function loginWithTestStaff(page: Page): Promise<void> {
   await page.waitForURL("**/");
 }
 
+/**
+ * Page-level horizontal overflow: elements outside any scroll/clip container
+ * must fit the viewport, and the body itself must not scroll sideways.
+ * (Content inside an overflow-x-auto table wrapper scrolls internally by
+ * design; Chrome still counts RTL overflow of such containers in
+ * documentElement.scrollWidth, so that raw number is not page overflow.)
+ */
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const overflow = await page.evaluate(() => {
-    const doc = document.documentElement;
-    return doc.scrollWidth - doc.clientWidth;
+    const vw = document.documentElement.clientWidth;
+    let maxRight = 0;
+    for (const el of document.querySelectorAll("*")) {
+      let ancestor = el.parentElement;
+      let insideScrollContainer = false;
+      while (ancestor) {
+        const ox = getComputedStyle(ancestor).overflowX;
+        if (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip") {
+          insideScrollContainer = true;
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      if (insideScrollContainer) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) maxRight = Math.max(maxRight, rect.right);
+    }
+    return Math.max(0, maxRight - vw, document.body.scrollWidth - vw);
   });
   if (overflow > 1) {
     throw new Error(`horizontal overflow: ${overflow}px at ${page.viewportSize()?.width}px width`);

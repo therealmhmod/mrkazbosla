@@ -3,6 +3,9 @@ import { defineConfig, defineProject } from "vitest/config";
 
 const alias = {
   "@": fileURLToPath(new URL("./src", import.meta.url)),
+  // `server-only` throws outside RSC environments; stub it for Vitest.
+  "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
+  "next/headers": fileURLToPath(new URL("./tests/stubs/next-headers.ts", import.meta.url)),
 };
 
 export default defineConfig({

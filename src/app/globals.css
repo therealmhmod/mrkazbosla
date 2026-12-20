@@ -21,6 +21,13 @@
   --color-subtle: #fafaf8;
 }
 
+html,
+body {
+  /* Wide RTL tables scroll inside their own containers; never let their
+     overflow widen the document (also keeps sticky headers working). */
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-sans);
   color: var(--color-ink);

@@ -1,7 +1,245 @@
+﻿import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import Link from "next/link";
+
+import { Avatar } from "@/components/domain/avatar";
+import { Money, Num, Phone } from "@/components/domain/format";
+import { StatusChip } from "@/components/ui/badge";
+import { Card, PageHead } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input, Select } from "@/components/ui/input";
+import { getDb } from "@/db";
+import { getOngoingSpecialistsByClient, listClients } from "@/db/queries/clients";
+import { listSpecialists } from "@/db/queries/catalog";
 import { ar } from "@/lib/i18n/ar";
+import { cn } from "@/lib/utils";
 
-import { SectionStub } from "../section-stub";
+export const dynamic = "force-dynamic";
 
-export default function ClientsPage() {
-  return <SectionStub title={ar.nav.clients} />;
+function ageFromDob(dob: string | null): number | null {
+  if (!dob) return null;
+  const birth = new Date(`${dob}T12:00:00Z`);
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const m = now.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age -= 1;
+  return age;
+}
+
+function buildHref(params: URLSearchParams, page: number): string {
+  const next = new URLSearchParams(params);
+  next.set("page", String(page));
+  return `/clients?${next.toString()}`;
+}
+
+export default async function ClientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; specialistId?: string; page?: string }>;
+}) {
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1") || 1);
+  const db = getDb();
+
+  const [{ rows, total }, specialists] = await Promise.all([
+    listClients(db, {
+      query: params.q,
+      status: params.status || undefined,
+      specialistId: params.specialistId || undefined,
+      page,
+      pageSize: 20,
+    }),
+    listSpecialists(db),
+  ]);
+
+  const specialistsByClient = await getOngoingSpecialistsByClient(
+    db,
+    rows.map((r) => r.id),
+  );
+  const totalPages = Math.max(1, Math.ceil(total / 20));
+  const urlParams = new URLSearchParams();
+  if (params.q) urlParams.set("q", params.q);
+  if (params.status) urlParams.set("status", params.status);
+  if (params.specialistId) urlParams.set("specialistId", params.specialistId);
+
+  return (
+    <>
+      <PageHead
+        title={ar.clients.title}
+        subtitle={`${total} ${ar.clients.registeredCount}`}
+        actions={
+          <Link
+            href="/clients/new"
+            className="inline-flex items-center h-10 px-4 rounded-lg bg-primary-gradient text-sm font-medium shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            {ar.clients.newClient}
+          </Link>
+        }
+      />
+
+      <Card className="overflow-hidden">
+        <form method="get" className="flex flex-wrap items-center gap-3 p-4 border-b border-line">
+          <div className="relative flex-1 min-w-60">
+            <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <Input
+              type="search"
+              name="q"
+              defaultValue={params.q ?? ""}
+              aria-label={ar.clients.searchPlaceholder}
+              placeholder={ar.clients.searchPlaceholder}
+              className="ps-10"
+            />
+          </div>
+          <div className="w-40">
+            <Select name="status" defaultValue={params.status ?? ""} aria-label={ar.common.status}>
+              <option value="">{ar.clients.allStatuses}</option>
+              <option value="new">{ar.statusLabels.new}</option>
+              <option value="active">{ar.statusLabels.active}</option>
+              <option value="inactive">{ar.statusLabels.inactive}</option>
+            </Select>
+          </div>
+          <div className="w-48">
+            <Select name="specialistId" defaultValue={params.specialistId ?? ""} aria-label={ar.specialists.title}>
+              <option value="">{ar.clients.allSpecialists}</option>
+              {specialists
+                .filter((s) => s.active)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </Select>
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-primary-gradient text-sm font-medium shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            {ar.common.search}
+          </button>
+          {params.q || params.status || params.specialistId ? (
+            <Link href="/clients" className="text-sm text-primary-700 hover:underline">
+              {ar.clients.filterClear}
+            </Link>
+          ) : null}
+        </form>
+
+        {rows.length === 0 ? (
+          <EmptyState
+            title={params.q || params.status ? ar.clients.noResultsTitle : ar.clients.emptyTitle}
+            text={params.q || params.status ? ar.clients.noResultsText : ar.clients.emptyText}
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-start text-xs font-medium text-muted border-b border-line bg-subtle/60">
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.clients.nameColumn}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.clients.ageColumn}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.clients.phoneColumn}</th>
+                    <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-start">{ar.clients.specialistsColumn}</th>
+                    <th scope="col" className="hidden lg:table-cell px-4 py-3 font-medium text-start">{ar.clients.balanceColumn}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.clients.statusColumn}</th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      <span className="sr-only">{ar.common.actions}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((client) => {
+                    const age = ageFromDob(client.dateOfBirth);
+                    const specs = specialistsByClient.get(client.id) ?? [];
+                    return (
+                      <tr key={client.id} className="border-b border-line last:border-0 hover:bg-subtle/60">
+                        <td className="px-4 py-3 align-middle">
+                          <Link href={`/clients/${client.id}/edit`} className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                            <Avatar name={client.fullName} />
+                            <span className="font-medium text-ink">{client.fullName}</span>
+                            {client.isChild ? (
+                              <span className="rounded-md bg-accent-50 px-1.5 py-0.5 text-xs text-accent-700">
+                                {ar.clients.childBadge}
+                              </span>
+                            ) : null}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 align-middle">
+                          {age !== null ? <Num value={age} /> : "—"}
+                        </td>
+                        <td className="px-4 py-3 align-middle text-muted">
+                          <Phone value={client.phone} />
+                        </td>
+                        <td className="hidden md:table-cell px-4 py-3 align-middle">
+                          <div className="flex flex-col gap-1">
+                            {specs.map((s) => (
+                              <span key={s.id} className="inline-flex items-center gap-1.5 text-sm text-ink whitespace-nowrap">
+                                <span className="w-2 h-2 rounded-full" style={{ background: s.color }} aria-hidden="true" />
+                                {s.name}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="hidden lg:table-cell px-4 py-3 align-middle font-semibold">
+                          <Money piasters={0} className="text-muted" />
+                        </td>
+                        <td className="px-4 py-3 align-middle">
+                          <StatusChip
+                            statusKey={client.status}
+                            label={ar.statusLabels[client.status as keyof typeof ar.statusLabels] ?? client.status}
+                          />
+                        </td>
+                        <td className="px-4 py-3 align-middle text-muted">
+                          <Link
+                            href={`/clients/${client.id}/edit`}
+                            aria-label={client.fullName}
+                            className="inline-flex w-10 h-10 items-center justify-center rounded-lg hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                          >
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-3 border-t border-line text-sm text-muted">
+              <span>
+                {ar.clients.showing} <Num value={total === 0 ? 0 : (page - 1) * 20 + 1} />–
+                <Num value={Math.min(total, page * 20)} /> {ar.clients.of} <Num value={total} />
+              </span>
+              <div className="flex gap-1">
+                {page > 1 ? (
+                  <Link href={buildHref(urlParams, page - 1)} aria-label={ar.clients.previous} className="inline-flex w-10 h-10 items-center justify-center rounded-lg hover:bg-subtle">
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                ) : null}
+                {Array.from({ length: totalPages }).slice(0, 5).map((_, i) => {
+                  const p = i + 1;
+                  return (
+                    <Link
+                      key={p}
+                      href={buildHref(urlParams, p)}
+                      aria-current={p === page ? "page" : undefined}
+                      className={cn(
+                        "inline-flex w-10 h-10 items-center justify-center rounded-lg",
+                        p === page ? "bg-primary-gradient text-white" : "hover:bg-subtle text-ink",
+                      )}
+                    >
+                      <Num value={p} />
+                    </Link>
+                  );
+                })}
+                {page < totalPages ? (
+                  <Link href={buildHref(urlParams, page + 1)} aria-label={ar.clients.next} className="inline-flex w-10 h-10 items-center justify-center rounded-lg hover:bg-subtle">
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          </>
+        )}
+      </Card>
+    </>
+  );
 }

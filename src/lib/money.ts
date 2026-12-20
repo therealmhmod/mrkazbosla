@@ -47,6 +47,20 @@ export function subtractPiasters(a: Piasters, b: Piasters): Piasters {
   return piasters(a - b);
 }
 
+/**
+ * Center share for a finalized session: final price (after discount) minus the
+ * specialist's fixed share. The center absorbs discounts, so this can go
+ * negative when a large discount is granted — reporting must show that as-is.
+ */
+export function centerSharePiasters(finalPrice: Piasters, specialistShare: Piasters): Piasters {
+  return piasters(finalPrice - specialistShare);
+}
+
+/** Service setup rule before discounts: a specialist share may not exceed the price. */
+export function isShareWithinPrice(price: Piasters, specialistShare: Piasters): boolean {
+  return specialistShare >= 0 && specialistShare <= price;
+}
+
 /** Grouped Western digits without currency, e.g. 1234 -> "1,234", -450 -> "-450". */
 export function formatNumber(value: number): string {
   return value.toLocaleString("en-US");

@@ -1,6 +1,6 @@
 // Seed realistic Arabic demo data (idempotent: skips when already seeded).
 // Development branch only by default (db-connection guard refuses production).
-import { count } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import postgres from "postgres";
 
 import {
@@ -167,9 +167,15 @@ async function main() {
   const client = postgres(url, { max: 1, prepare: false });
   const db = createDb(client);
   try {
-    const [{ value: existing }] = await db.select({ value: count() }).from(specialists);
-    if (existing > 0) {
-      console.log("seed skipped: specialists already exist");
+    // Idempotent per seed data (not merely "some rows exist" — DB tests may
+    // have inserted their own fixtures on the test branch).
+    const seeded = await db
+      .select({ id: specialists.id })
+      .from(specialists)
+      .where(eq(specialists.name, SPECIALISTS[0].name))
+      .limit(1);
+    if (seeded.length > 0) {
+      console.log("seed skipped: seed data already present");
       return;
     }
 

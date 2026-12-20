@@ -17,7 +17,8 @@ export function createDb(client: ReturnType<typeof postgres>): ScriptDb {
  * overridden — migrations/tests must never run there by accident.
  */
 export function getDbConnectionStringForScripts(): string {
-  loadEnvFiles([".env.local", ".env"]);
+  // BOUSLA_ENV_FILE lets seed/migrate target e.g. .env.test.local (test branch).
+  loadEnvFiles([process.env.BOUSLA_ENV_FILE ?? ".env.local", ".env.local", ".env"]);
   const branch = process.env.NEON_BRANCH;
   if (branch === "production" && process.env.ALLOW_PRODUCTION_MIGRATE !== "1") {
     throw new Error(

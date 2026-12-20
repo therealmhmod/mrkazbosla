@@ -125,3 +125,57 @@ Bugs found & fixed:
 Open items: clients list balance/last-visit columns are placeholders until Stage 3
 (ledger) / Stage 2 (appointments); discount UI is a fixed EGP amount per PRD §4
 (index-v3 prototype showed % — PRD wins, noted in ASSUMPTIONS).
+
+## Stage 2 — Appointments and calendar · 2026-12-20
+Built:
+- `appointments` schema + migrations `0002` (table, indexes incl.
+  (specialist_id, starts_at), ends>starts + status checks) and custom `0003`:
+  **DB-level overlap exclusion** (`btree_gist`, partial exclusion constraint for
+  scheduled/attended/no_show per specialist). Applied to dev; test branch migrated
+  by DB-test global setup. Seeded test branch (`scripts/seed.ts` now honors
+  `BOUSLA_ENV_FILE`, still production-guarded).
+- Pure helpers: working-hours check (+ occupancy-aware slot suggestions), weekly
+  recurrence dates (DST-safe Cairo wall-clock), calendar lane assignment.
+- Server actions: conflict preflight (specialist conflict + suggestions, client
+  conflict warning), create (offered-service + working-hours + overlap checks,
+  recurrence group, ongoing care-link upsert), update, cancel (with reason),
+  reschedule (locks original row, keeps `rescheduled_from_id` link, preserves
+  recurrence group). Exclusion-violation (23P01) mapped to the Arabic conflict error.
+- Calendar UI per index-v3: custom RTL week grid (Sat–Thu) + day-by-specialist
+  view, specialist filter chips, prev/today/next, empty-slot links, appointment
+  blocks with lanes/status dots; new-appointment drawer (client/specialist/service
+  selects, price summary with fixed-EGP discount, weekly recurrence, live conflict
+  preflight with suggestion buttons, client-overlap amber warning) and details
+  panel (edit/reschedule/cancel with reason). **Calendar choice: custom grid, not
+  FullCalendar** — smaller Worker bundle, exact RTL slot layout from index-v3, and
+  no drag-and-drop requirement in the PRD (recorded in ASSUMPTIONS).
+
+Tests:
+- typecheck PASS, lint PASS.
+- Unit: 33 passed (working hours incl. boundary-at-open with `HH:mm:ss` stored
+  times, recurrence across month boundary, lanes).
+- DB (test branch): 8 passed — exclusion rejects same-specialist overlap, allows
+  other-specialist overlap and cancelled overlaps, stored-hours window checks.
+- Playwright: 18/18 passed (Stages 0–2 + security). Stage 2 journeys use fresh
+  per-test specialist/client fixtures created through the UI so reruns on the
+  shared test branch never collide: book → specialist conflict blocks with a
+  working suggestion → reschedule → cancel shows ملغي; client overlap warns but
+  saves; recurrence creates blocks in 3 consecutive weeks.
+- Security: malformed calendar params (`date=garbage`, `appt=not-a-uuid`) render
+  200 with no 500 (`e2e/security/stage02-security.spec.ts`); inventory + Stage 0/1
+  security specs still green within the 18.
+- `npm run build` PASS (via Playwright webServer production build).
+
+Bugs found & fixed:
+- Working-hours boundary: Postgres returns `"10:00:00"`; a start at exactly
+  `"10:00"` compared `< "10:00:00"` and was rejected → normalize to `HH:mm` in
+  `checkWorkingHours` (+ unit test). Found via reschedule-to-10:00 failure.
+- Test race: `waitForURL(/\/calendar\?/)` matched the pre-submit URL, so the test
+  navigated away while the create action was in flight → wait for drawer unmount.
+- Stage 1 archive confirm used a global `.last()` button locator that hit hidden
+  dialogs once many rows accumulated → scope clicks to the open dialog.
+- Test-design flaw: reschedule target collided with the suggestion-booked slot →
+  reschedule to a verified-free slot (10:00).
+
+Open items: attendance/money intentionally absent (Stage 3); the details panel
+shows service price only until balances exist (Stage 3 wires the balance row).

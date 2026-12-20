@@ -37,7 +37,10 @@ test("services: create, edit price, deactivate, then archive", async ({ browser 
     await page.screenshot({ path: resolve(process.cwd(), "e2e/screenshots/stage01-services.png") });
 
     await row.getByRole("button", { name: /أرشفة/ }).click();
-    await page.getByRole("button", { name: "أرشفة", exact: true }).last().click();
+    await page
+      .getByRole("dialog", { name: "أرشفة الخدمة؟" })
+      .getByRole("button", { name: "أرشفة", exact: true })
+      .click();
     await expect(page.getByRole("cell", { name, exact: true })).toHaveCount(0);
   } finally {
     await context.close();
@@ -107,7 +110,10 @@ test("clients: validation, child with guardian, search, edit, archive then 404 o
     await expect(page.locator("#client-fullName")).toHaveValue(name);
 
     await page.getByRole("button", { name: "أرشفة العميل" }).click();
-    await page.getByRole("button", { name: "أرشفة العميل", exact: true }).last().click();
+    await page
+      .getByRole("dialog", { name: "أرشفة العميل؟" })
+      .getByRole("button", { name: "أرشفة العميل", exact: true })
+      .click();
     await page.waitForURL("**/clients");
     await expect(page.locator("td", { hasText: name })).toHaveCount(0);
 

@@ -39,6 +39,11 @@ export function cairoLocalToInstant(dateString: string, timeString: string): Dat
   return fromZonedTime(`${dateString}T${timeString}:00`, CAIRO_TIME_ZONE);
 }
 
+/** Cairo calendar date (yyyy-MM-dd) of an instant. */
+export function cairoDateString(date: Date): string {
+  return formatInTimeZone(date, CAIRO_TIME_ZONE, "yyyy-MM-dd");
+}
+
 /** Current Cairo calendar date as yyyy-MM-dd. */
 export function todayCairo(now: Date = new Date()): string {
   return formatInTimeZone(now, CAIRO_TIME_ZONE, "yyyy-MM-dd");

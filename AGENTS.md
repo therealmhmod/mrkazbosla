@@ -1,0 +1,110 @@
+# AGENTS.md: Bousla Center Management System
+
+Instructions for AI coding agents (OpenCode, Google Antigravity). Read this file first in every session. Then read `docs/PRD.md` and `docs/PLAN.md`.
+
+## Project
+Internal web app for Bousla Center (psychiatry, behavior modification, family support, marital therapy). Manages clients, appointments, attendance, prepaid balances, payments, fixed-amount specialist/center splits, specialist statements, and weekly follow-ups. UI is Arabic RTL. 1-2 staff users, no roles.
+
+## Stack
+Next.js (App Router) + TypeScript strict, Tailwind CSS, shadcn/ui, **Cloudflare Workers** via `@opennextjs/cloudflare`, **Neon** Postgres, **Drizzle ORM**, **Cloudflare Hyperdrive** + `postgres` driver, **Better Auth** (Drizzle adapter), **Cloudflare R2** for files, Zod, React Hook Form, TanStack Table, React Flow, date-fns + date-fns-tz, Vitest, Playwright. Source on GitHub, deployed by Cloudflare Workers Builds.
+
+Do not swap any of these (for example Supabase, Prisma, NextAuth, Vercel, vinext) without asking.
+
+## UI Reference
+The approved UI lives in `docs/index-v3/`. **Before building any screen, open the matching file(s) there and match layout, components, spacing, colors, and Arabic copy.** `docs/index-v3` is the only source of truth for the UI. If a needed screen is missing there, ask, or follow the tokens and patterns of the existing screens. Do not redesign.
+
+## Working Rules
+1. Work on **one phase / one task at a time** as given in the prompt. Do not build ahead.
+2. Before coding, state a short plan (3-6 bullets). After coding, run typecheck, lint, and tests and report results.
+3. Ask when requirements are ambiguous. Do not invent business rules. Money rules in `PRD.md` section 4 are authoritative.
+4. Keep diffs small and focused. Do not rewrite unrelated files.
+5. Do not add dependencies without saying why. Watch Worker bundle size.
+6. Never commit secrets. `.env.example` must list every variable without values.
+7. Git: work on a feature branch, small commits with clear messages (`feat:`, `fix:`, `chore:`), open a PR to `main`. Never force-push `main`.
+
+## Language and UI
+- Code, comments, commit messages, identifiers: **English**.
+- All user-facing text: **Arabic**, centralized in `src/lib/i18n/ar.ts`.
+- `<html lang="ar" dir="rtl">`.
+- Tailwind **logical properties only** (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`). No `ml-*`, `mr-*`, `left-*`, `right-*`, `text-left`, `text-right` unless intentionally physical.
+- Directional icons (arrows, chevrons) flip in RTL.
+- Numbers in Western digits (0-9). Phone numbers and amounts rendered with `dir="ltr"` inside RTL text.
+- Currency EGP, shown like `220 ج.م`.
+
+## Cloudflare Workers Rules
+- No filesystem at runtime, no long-lived connections, no module-level singletons that capture `env`.
+- Get bindings and secrets with `getCloudflareContext()`. Create the **DB client and Better Auth instance per request** (`getDb()`, `getAuth()` helpers).
+- Database in the Worker goes through the `HYPERDRIVE` binding. Local dev, drizzle-kit, scripts and tests use `DATABASE_URL`.
+- Middleware: edge-compatible only. Use it for a cheap session-cookie presence check and redirect. Do **not** use Node-runtime middleware/proxy. Real session validation happens in the `(app)` layout, server actions, and route handlers via `requireStaff()`.
+- Pin the Next.js version to what `@opennextjs/cloudflare` supports. Check its docs before upgrading Next.js.
+- Config files: `wrangler.jsonc`, `open-next.config.ts`. Keep `nodejs_compat`. Regenerate binding types with `pnpm cf-typegen` after changing bindings.
+- Uploads and assessment files go to **R2** (binding `FILES`). Never public. Serve only via an authenticated route handler.
+- Secrets: `wrangler secret put` or Cloudflare dashboard. Never in `wrangler.jsonc`.
+
+## Authentication and Authorization
+- Better Auth, email + password, **public signup disabled**. Staff accounts are created by `scripts/create-staff.ts`. Verify the signup endpoint is rejected.
+- Every server action, route handler, and protected page calls `requireStaff()` first. No exceptions. The browser never talks to the database.
+- Do not enable Neon Data API or Neon Auth.
+- Cookies: secure, httpOnly, sameSite lax. Set `trustedOrigins` and `baseURL` from env.
+
+## Money Rules (never break)
+- DB type `numeric(12,2)`. In TS use a decimal helper or integer piasters in `lib/money.ts`. **Never use floating point for money.**
+- Specialist share is a **fixed EGP amount** per (specialist, service), not a percentage. Center share = final price - specialist share.
+- Discount is a fixed amount; the center absorbs it unless the PRD says otherwise.
+- Marking attendance is **one atomic PL/pgSQL function**: update appointment, insert session with **snapshot** of price/discount/shares, insert ledger charge, upsert weekly follow-up. UI code must not reimplement this.
+- `ledger_entries` is **append-only** (DB trigger blocks UPDATE/DELETE). Corrections are reversal entries.
+- Client balance is **computed** from the ledger (view), never an editable column.
+- Advance payment is money, not a session bundle. No-show and cancelled sessions charge nothing.
+- Past sessions never change when prices or shares change (snapshots).
+
+## Database Rules
+- Schema in `src/db/schema/*.ts` (Drizzle). Generate migrations with drizzle-kit. Functions, views, and triggers go in **custom SQL migrations** (`drizzle-kit generate --custom`). Never edit an applied migration; add a new one.
+- Apply migrations to the target database **before** deploying code that needs them. Keep each change backward compatible for one deploy.
+- Soft delete with `archived_at` for clients, specialists, services. Never hard delete financial rows.
+- `timestamptz`, store UTC, display `Africa/Cairo`.
+- Indexes: client name/phone search, appointments (specialist_id, starts_at), ledger (client_id), followups (week_start).
+- Every mutation writes an `audit_log` row via a shared helper.
+- Use transactions (`db.transaction`) for multi-step writes that are not already inside a SQL function.
+
+## Code Conventions
+- TypeScript strict, no `any`. Parse unknown input with Zod at every boundary.
+- Server actions return `{ ok: true, data } | { ok: false, error }`.
+- Server Components by default. Client Components only for interactivity.
+- `components/ui` (shadcn primitives), `components/domain` (features). Files under ~250 lines.
+- Names: files `kebab-case`, components `PascalCase`, DB `snake_case`.
+- Every screen handles loading, empty, and error states.
+- Accessibility: labels, focus states, keyboard-navigable dialogs.
+
+## Security and Privacy
+- Sensitive mental-health data. Authenticated access only. No public R2 bucket, no public URLs for files.
+- Never log client names, phones, notes, or tokens.
+- Validate upload type and size server-side.
+- Never expose DB credentials or secrets to the client bundle. Only `NEXT_PUBLIC_*` vars reach the browser, and none may hold secrets.
+
+## Testing
+- Vitest unit tests for money helpers and pure logic.
+- DB tests against a **Neon test branch** (`TEST_DATABASE_URL`) for SQL functions: normal charge, discount, two specialists with different shares, deposit then multiple sessions, restricted deposit, insufficient balance (debt), undo attendance, price change not affecting past sessions, append-only ledger.
+- Playwright E2E for: login -> create client -> deposit -> book -> attend -> follow-up appears -> specialist statement.
+- A task is not done until typecheck, lint, and relevant tests pass.
+
+## Commands (update after Phase 0)
+```
+pnpm dev             # next dev
+pnpm typecheck
+pnpm lint
+pnpm test            # vitest
+pnpm test:e2e        # playwright
+pnpm db:generate     # drizzle-kit generate
+pnpm db:migrate      # drizzle-kit migrate (uses DATABASE_URL)
+pnpm db:studio
+pnpm cf-typegen      # wrangler types
+pnpm preview         # opennextjs-cloudflare build && preview
+pnpm deploy          # opennextjs-cloudflare build && deploy (CI normally does this)
+pnpm staff:create    # scripts/create-staff.ts
+```
+
+## Definition of Done
+Feature works in Arabic RTL and matches `docs/index-v3`, authorization verified, money logic tested, migrations applied, no type or lint errors, deploy healthy, short summary of what changed and what is left open.
+
+## When Unsure
+Stop and ask. Prefer a clarifying question over a guess, especially on money, auth, and data deletion.

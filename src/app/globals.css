@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+/* Design tokens from docs/index-v3 (gold primary, amber accent). */
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+
+  --color-primary: #9a7208;
+  --color-primary-50: #fefae8;
+  --color-primary-100: #fbefc4;
+  --color-primary-700: #7a5a06;
+  --color-accent: #d97706;
+  --color-accent-50: #fffbeb;
+  --color-accent-100: #fef3c7;
+  --color-accent-600: #c26a05;
+  --color-accent-700: #92400e;
+  --color-ink: #1c1917;
+  --color-muted: #78716c;
+  --color-line: #e7e5e4;
+  --color-canvas: #f6f5f2;
+  --color-card: #ffffff;
+  --color-subtle: #fafaf8;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  line-height: 1.6;
+}
+
+/* Primary buttons in the approved design use this gold gradient. */
+.bg-primary-gradient {
+  background-image: linear-gradient(135deg, #a67c0a 0%, #b45309 100%);
+  color: #fff;
+}
+.bg-primary-gradient:hover {
+  background-image: linear-gradient(135deg, #85620a 0%, #92400e 100%);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.toast-in {
+  animation: toast-in 0.25s ease-out;
+}
+
+/* Statement printing: show only #print-area (see index-v3 print rules). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+  #print-area {
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+  }
+  #print-area .no-print {
+    display: none !important;
+  }
+  #print-area .print-only {
+    display: flex !important;
+  }
+  #print-area section {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

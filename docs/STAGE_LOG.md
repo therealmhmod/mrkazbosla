@@ -352,3 +352,38 @@ Bugs found & fixed:
   (the shared template renderer only knows the four standard variables).
 
 Open items: Stage 7 dashboard/audit/settings completion + the Realtime decision.
+
+## Stage 7 — Dashboard, audit log, settings, realtime · 2026-12-22
+Built:
+- Dashboard per index-v3: greeting + long Arabic Cairo date, stat cards
+  (today's appointments with attended/scheduled/no-show/cancelled breakdown,
+  pending follow-ups this week, today's cash by method, owing clients + total
+  debt), today's appointments table with quick actions (حضر opens the attendance
+  dialog incl. assessment services; لم يحضر confirms then records no-show),
+  pending follow-ups strip, low-balance/debt watchlist.
+- Audit log page: action/entity filters, Arabic action labels, paginated table
+  (time, actor, action, entity + short id, sanitized summary — IDs/amounts only).
+- Settings already completed in Stage 4 (template/delay/phone/staff note).
+- Global search: topbar submits to the clients search (name/phone);
+  Ctrl/Cmd+K now focuses it.
+- **Realtime: skipped for v1** (documented in ASSUMPTIONS.md with rationale;
+  project service stays provisioned but unused, mutations already revalidate).
+
+Tests:
+- typecheck PASS, lint PASS.
+- Playwright: 30/30 passed (Stages 0–7 + security). Stage 7: dashboard reflects
+  a same-day deposit/booking, quick-attend from the dashboard row records
+  attendance, a debtor appears in the owing surfaces, audit page shows the
+  recorded `client.create`, and topbar global search (incl. Ctrl+K) finds clients.
+
+Bugs found & fixed:
+- Dashboard 500: raw `sql` template comparisons with `Date` params are not
+  serialized by postgres.js (`ERR_INVALID_ARG_TYPE`) → builder `gte/lt`.
+- Audit assertion matched the hidden `<option>` of the action filter → scoped
+  to table cells; balance assertions scoped to the balance-card figure because
+  the profile header now also mounts a (hidden-dialog) payment dialog.
+
+State audit: every list screen has an empty state; forms have pending/disabled
+states; destructive actions (archive ×3, cancel, undo, no-show, end-care) all go
+through Arabic confirmation dialogs. Segment-level `loading.tsx` remains omitted
+deliberately so entity `notFound()` keeps a real HTTP 404 (Stage 1 learning).

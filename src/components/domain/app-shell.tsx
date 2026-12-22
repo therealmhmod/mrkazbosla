@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
@@ -104,6 +104,17 @@ function Topbar({ pathname, userLabel }: { pathname: string; userLabel: string }
   const [menuOpen, setMenuOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   void pathname;
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        document.querySelector<HTMLInputElement>('input[name="q"]')?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
   return (
     <header className="no-print sticky top-0 z-30 flex items-center gap-3 h-16 px-4 lg:px-8 border-b border-line bg-card/95 backdrop-blur">
       <form action="/clients" method="get" className="relative flex-1 min-w-0 max-w-xl" role="search">

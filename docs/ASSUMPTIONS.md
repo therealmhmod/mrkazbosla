@@ -49,6 +49,15 @@
   one-off temporary sign-up enablement on those non-production branches, then
   sign-up disabled again on all three branches).
 
+## Stage 7 decision — Realtime
+**Skipped for v1.** Neon Realtime stays enabled on the project (no app code
+uses it). Rationale: two staff users; every mutation already revalidates the
+current view (`router.refresh()`), and navigation re-renders server data, so
+staleness windows are tiny. Sealing/subscribing would add Worker bundle,
+allowed-origin maintenance per environment, and a beta-API dependency for
+marginal benefit. Revisit post-v1 only if simultaneous-edit conflicts appear;
+the future signal payload must contain only entity type + id (no PII/money).
+
 ## Stage 3 decisions
 - Restricted-deposit accounting: ledger entries carry `fund_specialist_id`
   (NULL = general pool, otherwise the pool restricted to that specialist).

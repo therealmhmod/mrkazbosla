@@ -2,6 +2,17 @@ import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 
 export const CAIRO_TIME_ZONE = "Africa/Cairo";
 
+/** Long Arabic date in Cairo, e.g. "السبت 19 ديسمبر 2026" (Western digits). */
+export function formatArabicDateLong(date: Date): string {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+    timeZone: CAIRO_TIME_ZONE,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 /** Format an instant in Africa/Cairo, e.g. "19/12/2026". */
 export function formatDateCairo(date: Date): string {
   return formatInTimeZone(date, CAIRO_TIME_ZONE, "dd/MM/yyyy");

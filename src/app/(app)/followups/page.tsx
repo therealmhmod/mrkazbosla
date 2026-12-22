@@ -1,11 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
+import { AutoSubmitSelect } from "@/components/domain/auto-submit-select";
 import { FollowupCard } from "@/components/domain/followup-card";
 import { Num } from "@/components/domain/format";
 import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/input";
 import { getDb } from "@/db";
 import { listSpecialists } from "@/db/queries/catalog";
 import { countFollowupsForWeek, listFollowupsForWeek } from "@/db/queries/followups";
@@ -142,7 +142,7 @@ export default async function FollowupsPage({
         <form method="get" className="w-48">
           <input type="hidden" name="week" value={weekStart} />
           {status ? <input type="hidden" name="status" value={status} /> : null}
-          <Select name="specialistId" defaultValue={specialistId} aria-label={ar.followups.allSpecialists}>
+          <AutoSubmitSelect name="specialistId" defaultValue={specialistId} aria-label={ar.followups.allSpecialists}>
             <option value="">{ar.followups.allSpecialists}</option>
             {specialists
               .filter((s) => s.active)
@@ -151,7 +151,7 @@ export default async function FollowupsPage({
                   {s.name}
                 </option>
               ))}
-          </Select>
+          </AutoSubmitSelect>
         </form>
       </div>
 

@@ -11,7 +11,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { getDb } from "@/db";
 import {
   getLowBalanceClients,
-  getOngoingLinkSpecialistNames,
   getTodayAppointments,
 } from "@/db/queries/dashboard";
 import { getClientsByBalance, getDailyCash } from "@/db/queries/finance";
@@ -106,7 +105,7 @@ export default async function DashboardPage() {
             <Link href="/calendar?new=1" className={cn(buttonVariants({ variant: "outline" }))}>
               {ar.shell.newAppointment}
             </Link>
-            <Link href="/finance" className={cn(buttonVariants({ variant: "primary" }))}>
+            <Link href="/finance?newPayment=1" className={cn(buttonVariants({ variant: "primary" }))}>
               {ar.shell.newPayment}
             </Link>
           </>
@@ -285,11 +284,6 @@ async function FollowupStrip({ db, weekStart }: { db: import("@/db").Db; weekSta
   if (!rows.length) {
     return <p className="px-5 pb-5 text-sm text-muted">{ar.common.emptyGeneric}</p>;
   }
-  const names = await getOngoingLinkSpecialistNames(
-    db,
-    rows.map((r) => r.followup.clientId),
-  );
-  void names;
   return (
     <ul className="px-2 pb-3">
       {rows.map((r) => (

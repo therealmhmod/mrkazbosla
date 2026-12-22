@@ -92,6 +92,9 @@ export function AppointmentDrawer({
   const [clientId, setClientId] = useState(
     initial?.clientId ?? defaultClientId ?? clients[0]?.id ?? "",
   );
+  const [clientSearch, setClientSearch] = useState("");
+  const [searchedClients, setSearchedClients] = useState<DrawerClient[] | null>(null);
+  const visibleClients = clientSearch.trim() && searchedClients ? searchedClients : clients;
   const [specialistId, setSpecialistId] = useState(initial?.specialistId ?? specialists[0]?.id ?? "");
   const [serviceId, setServiceId] = useState(initial?.serviceId ?? "");
   const [date, setDate] = useState(initial?.date ?? defaultDate ?? "");
@@ -109,7 +112,35 @@ export function AppointmentDrawer({
     ? serviceId
     : (offered[0]?.serviceId ?? "");
   const service = offered.find((s) => s.serviceId === effectiveServiceId) ?? offered[0];
-  const client = clients.find((c) => c.id === clientId);
+  const client = visibleClients.find((c) => c.id === clientId) ?? clients.find((c) => c.id === clientId);
+
+  useEffect(() => {
+    if (mode !== "create") return;
+    const q = clientSearch.trim();
+    if (!q) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/clients/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { clients?: DrawerClient[] };
+        if (Array.isArray(data.clients)) {
+          setSearchedClients(data.clients);
+          if (data.clients.length > 0 && !data.clients.some((c) => c.id === clientId)) {
+            setClientId(data.clients[0]!.id);
+          }
+        }
+      } catch {
+        // Ignore aborted search requests.
+      }
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mode, clientSearch, clientId]);
 
   // Conflict preflight (specialist conflicts block; client conflicts warn).
   useEffect(() => {
@@ -230,13 +261,22 @@ export function AppointmentDrawer({
           {mode === "create" ? (
             <>
               <Field label={ar.calendar.client} htmlFor="appt-client" required>
-                <Select id="appt-client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
+                <div className="flex flex-col gap-2">
+                  <Input
+                    type="search"
+                    value={clientSearch}
+                    onChange={(e) => setClientSearch(e.target.value)}
+                    placeholder={ar.clients.searchPlaceholder}
+                    aria-label={ar.clients.searchPlaceholder}
+                  />
+                  <Select id="appt-client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                    {visibleClients.map((c) => (
+                      <option key={c.id} value={c.id}>
                       {c.fullName} — {c.phone}
-                    </option>
-                  ))}
-                </Select>
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               </Field>
               {client ? (
                 <div className="flex items-center gap-3 rounded-lg border border-line bg-subtle p-2.5">

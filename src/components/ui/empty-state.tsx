@@ -17,7 +17,7 @@ export function EmptyState({
       <span className="inline-flex w-14 h-14 items-center justify-center rounded-2xl bg-primary-50 text-primary">
         {icon ?? <Compass className="w-7 h-7" aria-hidden="true" />}
       </span>
-      <h3 className="text-base font-semibold text-ink">{title}</h3>
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
       <p className="text-sm text-muted max-w-sm leading-relaxed text-pretty">{text}</p>
       {action}
     </div>

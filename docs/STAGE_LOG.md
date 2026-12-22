@@ -528,3 +528,21 @@ Tests run/passed:
 - `vitest --project security`: 6/6 PASS
 - Playwright: `stage-r2-timeline-dates`, `stage05-timeline-assessments`, `stage-r1-audit`, and all 21 `e2e/security` specs PASS (25/25)
 - `npm run build` + `npm run cf:build` + workerd smoke: PASS. Worker bundle: **7886.87 KiB / gzip: 1654.58 KiB**.
+
+### Stage R3 — Finish missing and broken features · 2026-12-22
+What changed:
+- Fixed `getDailyCash` refund total bug in `src/db/queries/finance.ts` (refunds now signed once so `total === sum(byMethod)`).
+- Implemented PRD §5.5 **Attendance Report** (`getAttendanceReport` in `src/db/queries/finance.ts` using SQL `GROUP BY` by day in Africa/Cairo, by specialist, and by client top 50) + new `"تقرير الحضور"` tab on `/finance`.
+- Added `QuickPaymentDialog` (`src/components/domain/quick-payment-dialog.tsx`) mounted on `/finance` (auto-opens on `?newPayment=1`, linked from Topbar & Dashboard quick actions).
+- Added authenticated `GET /api/clients/search` (`export const dynamic = "force-dynamic"`, `requireStaff()` → 401 when signed out) and inline client search inside `AppointmentDrawer` so >100 clients are searchable.
+- Added `AutoSubmitSelect` (`src/components/domain/auto-submit-select.tsx`) so Follow-ups specialist dropdown filters immediately on change.
+- Fixed moderate `heading-order` axe violation (`EmptyState` `<h3>` → `<h2>`), replaced physical `style={{ textAlign: "right" }}` with logical `text-start` in `audit`, `settings`, `app-shell`, and removed dead `getOngoingLinkSpecialistNames` query on Dashboard.
+
+Tests run/passed:
+- `npm run typecheck`: PASS, `npm run lint`: PASS
+- `npm run test` (unit): 52/52 PASS
+- `npm run test:db` (`test` branch): 26/26 PASS (new daily cash refund-netting + attendance report SQL aggregation test)
+- `vitest --project security`: 6/6 PASS
+- Playwright: `stage-r3-gaps`, `stage-r1-audit` (0 axe violations across all 18 routes — even moderate `heading-order` resolved), `stage06-finance`, and all 21 `e2e/security` specs PASS (25/25).
+- Visual check: inspected `e2e/screenshots/stage-r3-attendance-1280.png` and `stage-r3-attendance-390.png` — clean RTL layout, zero clipping/overflow.
+- `npm run build` + `npm run cf:build` + workerd smoke: PASS (4/4). Worker bundle: **7931.35 KiB / gzip: 1662.87 KiB**.

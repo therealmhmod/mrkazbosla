@@ -125,8 +125,8 @@ export default async function AuditPage({
                         <span dir="ltr">{formatDateCairo(row.createdAt)}</span>{" "}
                         <span dir="ltr" className="text-muted">{formatTimeCairo(row.createdAt)}</span>
                       </td>
-                      <td className="px-4 py-3 align-middle max-w-44 truncate" dir="ltr" style={{ textAlign: "right" }}>
-                        {row.actorLabel ?? row.actorId ?? "—"}
+                      <td className="px-4 py-3 align-middle max-w-44 truncate text-start">
+                        <span dir="ltr">{row.actorLabel ?? row.actorId ?? "—"}</span>
                       </td>
                       <td className="px-4 py-3 align-middle font-medium text-ink whitespace-nowrap">
                         {ar.audit.actionLabels[row.action] ?? row.action}

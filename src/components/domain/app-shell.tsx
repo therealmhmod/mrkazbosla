@@ -89,8 +89,8 @@ function Sidebar({ pathname, userLabel }: { pathname: string; userLabel: string 
       <div className="m-3 rounded-xl bg-subtle border border-line p-3 flex items-center gap-3">
         <Avatar name={userLabel} color="#B45309" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-ink truncate" dir="ltr" style={{ textAlign: "right" }}>
-            {userLabel}
+          <p className="text-sm font-medium text-ink truncate text-start">
+            <span dir="ltr">{userLabel}</span>
           </p>
           <p className="text-xs text-muted">{ar.shell.receptionRole}</p>
         </div>
@@ -209,8 +209,8 @@ function Topbar({ pathname, userLabel }: { pathname: string; userLabel: string }
             className="absolute end-0 top-12 w-56 rounded-xl border border-line bg-card shadow-lg p-1.5 z-40"
           >
             <div className="px-3 py-2 border-b border-line mb-1">
-              <p className="text-sm font-medium text-ink truncate" dir="ltr" style={{ textAlign: "right" }}>
-                {userLabel}
+              <p className="text-sm font-medium text-ink truncate text-start">
+                <span dir="ltr">{userLabel}</span>
               </p>
               <p className="text-xs text-muted">{ar.shell.receptionRole}</p>
             </div>

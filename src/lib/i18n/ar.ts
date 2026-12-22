@@ -57,6 +57,7 @@ export const ar = {
     retry: "حاول مرة أخرى",
     errorRef: "رقم المرجع",
     loading: "جارٍ التحميل…",
+    missingClient: "يرجى اختيار عميل أولًا.",
   },
   common: {
     save: "حفظ",
@@ -571,7 +572,24 @@ export const ar = {
   },
   finance: {
     title: "المالية",
-    tabs: { today: "ملخص اليوم", revenue: "الإيرادات", debts: "المديونيات", credits: "الأرصدة المتبقية" },
+    tabs: {
+      today: "ملخص اليوم",
+      revenue: "الإيرادات",
+      attendance: "تقرير الحضور",
+      debts: "المديونيات",
+      credits: "الأرصدة المتبقية",
+    },
+    attendance: {
+      totalAppointments: "إجمالي المواعيد المنتهية",
+      attended: "حضر",
+      noShow: "غياب",
+      cancelled: "ملغي",
+      rate: "نسبة الحضور",
+      byDay: "حسب اليوم",
+      bySpecialist: "حسب الأخصائي",
+      byClient: "حسب العميل",
+      empty: "لا توجد بيانات حضور في هذه الفترة.",
+    },
     todayTotal: "إجمالي تحصيل اليوم",
     operationsWord: "عمليات",
     todayOperations: "عمليات اليوم",

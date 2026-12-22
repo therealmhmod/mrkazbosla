@@ -35,8 +35,8 @@ export default async function SettingsPage() {
                 <Avatar name={user.name ?? user.email} color="#B45309" />
                 <div className="flex-1 min-w-40">
                   <p className="text-sm font-medium text-ink">{user.name ?? user.email}</p>
-                  <p className="text-xs text-muted" dir="ltr" style={{ textAlign: "right" }}>
-                    {user.email}
+                  <p className="text-xs text-muted text-start">
+                    <span dir="ltr">{user.email}</span>
                   </p>
                 </div>
                 <span className="rounded-md bg-subtle border border-line px-2 py-0.5 text-xs">

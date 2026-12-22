@@ -12,7 +12,12 @@ import {
   specialistServices,
   specialists,
 } from "@/db";
-import { getDailyCash, getRevenueReport, getSpecialistStatement } from "@/db/queries/finance";
+import {
+  getAttendanceReport,
+  getDailyCash,
+  getRevenueReport,
+  getSpecialistStatement,
+} from "@/db/queries/finance";
 import { addDaysToDateString, cairoLocalToInstant, todayCairo } from "@/lib/dates";
 import { parseToPiasters } from "@/lib/money";
 
@@ -134,5 +139,58 @@ describe("finance reconciliation", () => {
       .limit(1)
       .then((r) => [r[0]]);
     expect(sessionRows?.id).toBeTruthy();
+  });
+
+  it("daily cash nets refunds consistently (total == sum of byMethod) and attendance report aggregates by day/specialist/client", async () => {
+    const { db } = getTestDb();
+    const [specialist] = await db
+      .insert(specialists)
+      .values({ name: `أخصائي حضور ${stamp}`, active: true })
+      .returning({ id: specialists.id });
+    const [service] = await db
+      .insert(services)
+      .values({ name: `خدمة حضور ${stamp}`, price: "200.00", durationMinutes: 60 })
+      .returning({ id: services.id });
+    await db.insert(specialistServices).values({
+      specialistId: specialist.id,
+      serviceId: service.id,
+      specialistShare: "100.00",
+    });
+    const [client] = await db
+      .insert(clients)
+      .values({ fullName: `عميل حضور ${stamp}`, phone: `0108${stamp.slice(-7)}` })
+      .returning({ id: clients.id });
+
+    // Isolated day in 2028 to test refund netting cleanly.
+    const dayFrom = cairoLocalToInstant("2028-06-15", "00:00");
+    const dayTo = cairoLocalToInstant("2028-06-16", "00:00");
+    await db.insert(payments).values([
+      { clientId: client.id, amount: "500.00", method: "cash", kind: "deposit", paidAt: cairoLocalToInstant("2028-06-15", "10:00") },
+      { clientId: client.id, amount: "120.00", method: "cash", kind: "refund", paidAt: cairoLocalToInstant("2028-06-15", "12:00") },
+      { clientId: client.id, amount: "200.00", method: "instapay", kind: "session_payment", paidAt: cairoLocalToInstant("2028-06-15", "14:00") },
+    ]);
+
+    const cash = await getDailyCash(db, dayFrom, dayTo);
+    const sumByMethod = cash.byMethod.reduce((s, m) => s + m.amount, 0);
+    // 500 - 120 + 200 = 580 EGP = 58000 piasters
+    expect(cash.total).toBe(58000);
+    expect(sumByMethod).toBe(cash.total);
+
+    // Attendance report: 2 attended, 1 no_show, 1 cancelled -> 50% rate
+    await db.insert(appointments).values([
+      { clientId: client.id, specialistId: specialist.id, serviceId: service.id, startsAt: cairoLocalToInstant("2028-06-15", "09:00"), endsAt: cairoLocalToInstant("2028-06-15", "10:00"), status: "attended" },
+      { clientId: client.id, specialistId: specialist.id, serviceId: service.id, startsAt: cairoLocalToInstant("2028-06-15", "11:00"), endsAt: cairoLocalToInstant("2028-06-15", "12:00"), status: "attended" },
+      { clientId: client.id, specialistId: specialist.id, serviceId: service.id, startsAt: cairoLocalToInstant("2028-06-15", "13:00"), endsAt: cairoLocalToInstant("2028-06-15", "14:00"), status: "no_show" },
+      { clientId: client.id, specialistId: specialist.id, serviceId: service.id, startsAt: cairoLocalToInstant("2028-06-15", "15:00"), endsAt: cairoLocalToInstant("2028-06-15", "16:00"), status: "cancelled" },
+    ]);
+
+    const report = await getAttendanceReport(db, dayFrom, dayTo);
+    expect(report.totals.attended).toBeGreaterThanOrEqual(2);
+    const specRow = report.bySpecialist.find((s) => s.specialistId === specialist.id);
+    expect(specRow).toMatchObject({ attended: 2, noShow: 1, cancelled: 1, total: 4, attendanceRate: 50 });
+    const clientRow = report.byClient.find((c) => c.clientId === client.id);
+    expect(clientRow).toMatchObject({ attended: 2, noShow: 1, cancelled: 1, total: 4, attendanceRate: 50 });
+    const dayRow = report.byDay.find((d) => d.day === "2028-06-15");
+    expect(dayRow?.attended).toBeGreaterThanOrEqual(2);
   });
 });

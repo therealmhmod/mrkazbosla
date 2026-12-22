@@ -109,22 +109,171 @@ export async function getDailyCash(db: Db, from: Date, toExclusive: Date): Promi
   let total = 0;
   for (const r of rows) {
     const amount = parseToPiasters(r.payment.amount);
-    total += amount;
+    const signed = r.payment.kind === "refund" ? -amount : amount;
+    total += signed;
     const entry = byMethod.get(r.payment.method) ?? { amount: 0, count: 0 };
-    entry.amount += r.payment.kind === "refund" ? -amount : amount;
+    entry.amount += signed;
     entry.count += 1;
     byMethod.set(r.payment.method, entry);
   }
-  // Total cash movement nets refunds out, same as the per-method figures.
-  const refunds = rows
-    .filter((r) => r.payment.kind === "refund")
-    .reduce((sum, r) => sum + parseToPiasters(r.payment.amount), 0);
 
   return {
-    total: total - refunds,
+    total,
     count: rows.length,
     byMethod: [...byMethod.entries()].map(([method, v]) => ({ method, ...v })),
     payments: rows,
+  };
+}
+
+export type AttendanceStatsRow = {
+  attended: number;
+  noShow: number;
+  cancelled: number;
+  total: number;
+  attendanceRate: number;
+};
+
+export type AttendanceReport = {
+  totals: AttendanceStatsRow;
+  byDay: Array<AttendanceStatsRow & { day: string }>;
+  bySpecialist: Array<AttendanceStatsRow & { specialistId: string; name: string; color: string }>;
+  byClient: Array<AttendanceStatsRow & { clientId: string; fullName: string }>;
+};
+
+function computeRate(attended: number, total: number): number {
+  return total > 0 ? Math.round((attended / total) * 100) : 0;
+}
+
+/**
+ * Attendance report (PRD §5.5): by day (Africa/Cairo), by specialist, and by
+ * client (top 50 in range), aggregated in SQL.
+ */
+export async function getAttendanceReport(
+  db: Db,
+  from: Date,
+  toExclusive: Date,
+): Promise<AttendanceReport> {
+  const fromIso = from.toISOString();
+  const toIso = toExclusive.toISOString();
+
+  const [dayRows, specRows, clientRows] = await Promise.all([
+    db.execute(sql`
+      SELECT
+        to_char(a.starts_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day,
+        COUNT(*) FILTER (WHERE a.status = 'attended')::int AS attended,
+        COUNT(*) FILTER (WHERE a.status = 'no_show')::int AS no_show,
+        COUNT(*) FILTER (WHERE a.status = 'cancelled')::int AS cancelled
+      FROM appointments a
+      WHERE a.starts_at >= ${fromIso}::timestamptz
+        AND a.starts_at < ${toIso}::timestamptz
+        AND a.status IN ('attended', 'no_show', 'cancelled')
+      GROUP BY 1
+      ORDER BY 1 DESC
+    `),
+    db.execute(sql`
+      SELECT
+        sp.id AS specialist_id,
+        sp.name,
+        sp.color,
+        COUNT(*) FILTER (WHERE a.status = 'attended')::int AS attended,
+        COUNT(*) FILTER (WHERE a.status = 'no_show')::int AS no_show,
+        COUNT(*) FILTER (WHERE a.status = 'cancelled')::int AS cancelled
+      FROM appointments a
+      JOIN specialists sp ON sp.id = a.specialist_id
+      WHERE a.starts_at >= ${fromIso}::timestamptz
+        AND a.starts_at < ${toIso}::timestamptz
+        AND a.status IN ('attended', 'no_show', 'cancelled')
+      GROUP BY sp.id, sp.name, sp.color
+      ORDER BY COUNT(*) DESC, sp.name ASC
+    `),
+    db.execute(sql`
+      SELECT
+        c.id AS client_id,
+        c.full_name,
+        COUNT(*) FILTER (WHERE a.status = 'attended')::int AS attended,
+        COUNT(*) FILTER (WHERE a.status = 'no_show')::int AS no_show,
+        COUNT(*) FILTER (WHERE a.status = 'cancelled')::int AS cancelled
+      FROM appointments a
+      JOIN clients c ON c.id = a.client_id
+      WHERE a.starts_at >= ${fromIso}::timestamptz
+        AND a.starts_at < ${toIso}::timestamptz
+        AND a.status IN ('attended', 'no_show', 'cancelled')
+      GROUP BY c.id, c.full_name
+      ORDER BY COUNT(*) DESC, c.full_name ASC
+      LIMIT 50
+    `),
+  ]);
+
+  const byDay = (
+    dayRows as unknown as Array<{ day: string; attended: number; no_show: number; cancelled: number }>
+  ).map((r) => {
+    const attended = Number(r.attended);
+    const noShow = Number(r.no_show);
+    const cancelled = Number(r.cancelled);
+    const total = attended + noShow + cancelled;
+    return { day: r.day, attended, noShow, cancelled, total, attendanceRate: computeRate(attended, total) };
+  });
+
+  const bySpecialist = (
+    specRows as unknown as Array<{
+      specialist_id: string;
+      name: string;
+      color: string;
+      attended: number;
+      no_show: number;
+      cancelled: number;
+    }>
+  ).map((r) => {
+    const attended = Number(r.attended);
+    const noShow = Number(r.no_show);
+    const cancelled = Number(r.cancelled);
+    const total = attended + noShow + cancelled;
+    return {
+      specialistId: r.specialist_id,
+      name: r.name,
+      color: r.color,
+      attended,
+      noShow,
+      cancelled,
+      total,
+      attendanceRate: computeRate(attended, total),
+    };
+  });
+
+  const byClient = (
+    clientRows as unknown as Array<{
+      client_id: string;
+      full_name: string;
+      attended: number;
+      no_show: number;
+      cancelled: number;
+    }>
+  ).map((r) => {
+    const attended = Number(r.attended);
+    const noShow = Number(r.no_show);
+    const cancelled = Number(r.cancelled);
+    const total = attended + noShow + cancelled;
+    return {
+      clientId: r.client_id,
+      fullName: r.full_name,
+      attended,
+      noShow,
+      cancelled,
+      total,
+      attendanceRate: computeRate(attended, total),
+    };
+  });
+
+  const attended = byDay.reduce((s, d) => s + d.attended, 0);
+  const noShow = byDay.reduce((s, d) => s + d.noShow, 0);
+  const cancelled = byDay.reduce((s, d) => s + d.cancelled, 0);
+  const total = attended + noShow + cancelled;
+
+  return {
+    totals: { attended, noShow, cancelled, total, attendanceRate: computeRate(attended, total) },
+    byDay,
+    bySpecialist,
+    byClient,
   };
 }
 

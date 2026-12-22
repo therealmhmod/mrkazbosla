@@ -58,14 +58,14 @@ test("unknown API paths return JSON 404 (never HTML)", async ({ browser }) => {
   await context.close();
 });
 
-test("a failing server render shows the friendly Arabic error page (no stack/SQL)", async ({ browser }) => {
+test("malformed calendar dates fall back gracefully (no 500, no stack/SQL)", async ({ browser }) => {
   const context = await browser.newContext({ storageState: AUTH_FILE });
   const page = await context.newPage();
-  // 9999-99-99 passes the date-shape regex but is not a real date, so the
-  // calendar render throws and the (app) error boundary replaces the page.
-  await page.goto("/calendar?view=week&date=9999-99-99");
-  await expect(page.getByRole("heading", { name: "حدث خطأ غير متوقع" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toBeVisible();
+  // Stage R2 hardened date parsing so impossible dates like 9999-99-99 fall back
+  // to today instead of crashing into the error boundary.
+  const res = await page.goto("/calendar?view=week&date=9999-99-99");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "حدث خطأ غير متوقع" })).toHaveCount(0);
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).not.toContain("RangeError");
   expect(bodyText).not.toMatch(/\bat\s+\w+.*\(/);

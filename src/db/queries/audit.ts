@@ -1,12 +1,14 @@
 import "server-only";
 
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte } from "drizzle-orm";
 
 import { auditLog, type Db } from "@/db";
 
 export type AuditListFilters = {
   action?: string;
   entity?: string;
+  fromUtc?: Date | null;
+  toUtc?: Date | null;
   page?: number;
   pageSize?: number;
 };
@@ -17,6 +19,8 @@ export async function listAuditLog(db: Db, filters: AuditListFilters = {}) {
   const conditions = [];
   if (filters.action) conditions.push(eq(auditLog.action, filters.action));
   if (filters.entity) conditions.push(eq(auditLog.entity, filters.entity));
+  if (filters.fromUtc) conditions.push(gte(auditLog.createdAt, filters.fromUtc));
+  if (filters.toUtc) conditions.push(lte(auditLog.createdAt, filters.toUtc));
   const where = conditions.length ? and(...conditions) : undefined;
 
   const [rows, totalRows] = await Promise.all([

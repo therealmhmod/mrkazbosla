@@ -14,6 +14,7 @@ import {
   specialists,
   type Db,
 } from "@/db";
+import { parseOptionalDateRange } from "@/lib/dates";
 
 export type TimelineEvent = {
   eventAt: Date;
@@ -23,12 +24,46 @@ export type TimelineEvent = {
   amount: string | null;
 };
 
-/** Unified events from the client_timeline_events view, oldest first. */
-export async function getClientTimeline(db: Db, clientId: string): Promise<TimelineEvent[]> {
+export type TimelineFilterOptions = {
+  from?: string | null;
+  to?: string | null;
+  types?: string[] | null;
+};
+
+/**
+ * Unified events from the client_timeline_events view, oldest first.
+ * Date bounds are optional and interpreted in Africa/Cairo (from 00:00:00.000,
+ * to 23:59:59.999) converted to UTC. If from > to, returns [] without querying.
+ */
+export async function getClientTimeline(
+  db: Db,
+  clientId: string,
+  options: TimelineFilterOptions = {},
+): Promise<TimelineEvent[]> {
+  const range = parseOptionalDateRange(options.from, options.to);
+  if (range.invalidRange) return [];
+
+  const conditions = [sql`client_id = ${clientId}::uuid`];
+  if (range.fromUtc) {
+    conditions.push(sql`event_at >= ${range.fromUtc.toISOString()}::timestamptz`);
+  }
+  if (range.toUtc) {
+    conditions.push(sql`event_at <= ${range.toUtc.toISOString()}::timestamptz`);
+  }
+  const types = (options.types ?? []).filter(Boolean);
+  if (types.length > 0) {
+    const typeParams = sql.join(
+      types.map((t) => sql`${t}`),
+      sql`, `,
+    );
+    conditions.push(sql`event_type = ANY(ARRAY[${typeParams}]::text[])`);
+  }
+
+  const whereClause = sql.join(conditions, sql` AND `);
   const rows = await db.execute(sql`
     SELECT event_at, event_type, specialist_id, label, amount
     FROM client_timeline_events
-    WHERE client_id = ${clientId}
+    WHERE ${whereClause}
     ORDER BY event_at ASC
   `);
   return (rows as unknown as Array<{

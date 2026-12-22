@@ -15,6 +15,8 @@ import {
   cairoLocalToInstant,
   cairoWeekStartSaturday,
   formatDateCairo,
+  parseIsoDate,
+  parseSearchParamString,
   todayCairo,
 } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
@@ -33,15 +35,15 @@ const STATUS_FILTERS = [
 export default async function FollowupsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string; status?: string; specialistId?: string }>;
+  searchParams: Promise<{ week?: string | string[]; status?: string | string[]; specialistId?: string | string[] }>;
 }) {
   const params = await searchParams;
-  const anchor =
-    params.week && /^\d{4}-\d{2}-\d{2}$/.test(params.week) ? params.week : todayCairo();
+  const anchor = parseIsoDate(params.week) ?? todayCairo();
   const weekStart = cairoWeekStartSaturday(cairoLocalToInstant(anchor, "12:00"));
   const weekEnd = addDaysToDateString(weekStart, 6);
-  const status = params.status && STATUS_FILTERS.some((s) => s.key === params.status) ? params.status : "";
-  const specialistId = params.specialistId ?? "";
+  const rawStatus = parseSearchParamString(params.status);
+  const status = rawStatus && STATUS_FILTERS.some((s) => s.key === rawStatus) ? rawStatus : "";
+  const specialistId = parseSearchParamString(params.specialistId);
 
   const db = getDb();
   const [counts, rows, specialists, allSettings] = await Promise.all([

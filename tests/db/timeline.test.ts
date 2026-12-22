@@ -101,4 +101,77 @@ describe("client_timeline_events view", () => {
     const [session] = await db.select().from(sessions).where(eq(sessions.id, sessionId));
     expect(session?.clientId).toBe(client.id);
   });
+
+  it("filters by optional Cairo date range (none, only from, only to, both, equal, reversed, malformed, 23:59/00:00 boundaries, DST)", async () => {
+    const { db } = getTestDb();
+    const [client] = await db
+      .insert(clients)
+      .values({ fullName: `عميل نطاق مسار ${stamp}`, phone: `0109${stamp.slice(-7)}` })
+      .returning({ id: clients.id });
+
+    // Winter (UTC+2):
+    // 2026-01-10 23:59:00 Cairo = 2026-01-10T21:59:00Z
+    // 2026-01-11 00:00:00 Cairo = 2026-01-10T22:00:00Z
+    // Summer DST (UTC+3):
+    // 2026-07-15 23:59:00 Cairo = 2026-07-15T20:59:00Z
+    // 2026-07-16 00:00:00 Cairo = 2026-07-15T21:00:00Z
+    await db.insert(payments).values([
+      { clientId: client.id, amount: "100.00", method: "cash", kind: "deposit", paidAt: new Date("2026-01-10T21:59:00.000Z") },
+      { clientId: client.id, amount: "200.00", method: "cash", kind: "deposit", paidAt: new Date("2026-01-10T22:00:00.000Z") },
+      { clientId: client.id, amount: "300.00", method: "cash", kind: "deposit", paidAt: new Date("2026-07-15T20:59:00.000Z") },
+      { clientId: client.id, amount: "400.00", method: "cash", kind: "deposit", paidAt: new Date("2026-07-15T21:00:00.000Z") },
+    ]);
+
+    // 1. No range -> returns all 4 payments
+    const all = await getClientTimeline(db, client.id, { types: ["payment"] });
+    expect(all.map((e) => e.amount)).toEqual(["100.00", "200.00", "300.00", "400.00"]);
+
+    // 2. Only from (winter boundary 2026-01-11 00:00 Cairo excludes 23:59 of Jan 10)
+    const onlyFrom = await getClientTimeline(db, client.id, { from: "2026-01-11", types: ["payment"] });
+    expect(onlyFrom.map((e) => e.amount)).toEqual(["200.00", "300.00", "400.00"]);
+
+    // 3. Only to (winter boundary 2026-01-10 23:59:59.999 Cairo excludes 00:00 of Jan 11)
+    const onlyTo = await getClientTimeline(db, client.id, { to: "2026-01-10", types: ["payment"] });
+    expect(onlyTo.map((e) => e.amount)).toEqual(["100.00"]);
+
+    // 4. Equal dates (single day, summer DST 2026-07-15 includes 23:59 Cairo, excludes 00:00 Jul 16)
+    const singleDayDst = await getClientTimeline(db, client.id, {
+      from: "2026-07-15",
+      to: "2026-07-15",
+      types: ["payment"],
+    });
+    expect(singleDayDst.map((e) => e.amount)).toEqual(["300.00"]);
+
+    // 5. Both bounds inclusive
+    const both = await getClientTimeline(db, client.id, {
+      from: "2026-01-11",
+      to: "2026-07-15",
+      types: ["payment"],
+    });
+    expect(both.map((e) => e.amount)).toEqual(["200.00", "300.00"]);
+
+    // 6. Reversed (from > to) -> returns [] without error
+    const reversed = await getClientTimeline(db, client.id, {
+      from: "2026-07-16",
+      to: "2026-01-10",
+      types: ["payment"],
+    });
+    expect(reversed).toEqual([]);
+
+    // 7. Malformed dates -> ignored safely, returns all
+    const malformed = await getClientTimeline(db, client.id, {
+      from: "9999-99-99",
+      to: "garbage",
+      types: ["payment"],
+    });
+    expect(malformed.map((e) => e.amount)).toEqual(["100.00", "200.00", "300.00", "400.00"]);
+
+    // 8. Range with zero events -> empty array, no error
+    const empty = await getClientTimeline(db, client.id, {
+      from: "2025-01-01",
+      to: "2025-01-31",
+      types: ["payment"],
+    });
+    expect(empty).toEqual([]);
+  });
 });

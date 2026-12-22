@@ -21,7 +21,7 @@ import {
   getSpecialistServiceMatrix,
 } from "@/db/queries/catalog";
 import { getSpecialistStatement } from "@/db/queries/finance";
-import { formatDateCairo, formatTimeCairo, resolveRange } from "@/lib/dates";
+import { formatDateCairo, formatTimeCairo, parseIsoDate, parseSearchParamString, resolveRange } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,12 @@ export default async function SpecialistProfilePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; range?: string; from?: string; to?: string }>;
+  searchParams: Promise<{
+    tab?: string | string[];
+    range?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+  }>;
 }) {
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
@@ -52,7 +57,11 @@ export default async function SpecialistProfilePage({
   const specialist = await getSpecialistById(db, id);
   if (!specialist || specialist.archivedAt) notFound();
 
-  const { tab: tabParam, range: rangeParam, from: fromParam, to: toParam } = await searchParams;
+  const sp = await searchParams;
+  const tabParam = parseSearchParamString(sp.tab);
+  const rangeParam = parseSearchParamString(sp.range) || undefined;
+  const fromParam = parseIsoDate(sp.from) ?? undefined;
+  const toParam = parseIsoDate(sp.to) ?? undefined;
   const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "info";
 
   let content: React.ReactNode;
@@ -162,6 +171,7 @@ export default async function SpecialistProfilePage({
           </div>
           {rangePreset === "custom" ? (
             <div className="flex items-center gap-2">
+              <input type="hidden" name="range" value="custom" />
               <Input type="date" dir="ltr" name="from" defaultValue={fromParam ?? range.fromDate} aria-label={ar.statement.date} className="h-10 w-40 text-start" />
               <span className="text-muted">{ar.specialists.to}</span>
               <Input type="date" dir="ltr" name="to" defaultValue={toParam ?? range.toDate} aria-label={ar.statement.date} className="h-10 w-40 text-start" />

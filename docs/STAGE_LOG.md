@@ -507,3 +507,24 @@ Measurements:
 - TODO/FIXME/skipped tests: 0.
 
 Open items: Prioritized fix list in `docs/GAP_REPORT.md` (starting Stage R2 immediately).
+
+### Stage R2 — Fix timeline date-range bug and harden all date filters · 2026-12-22
+Root cause found & reproduced first:
+1. `TimelineToolbar` rendered `<input type="checkbox" name="types">`, which submitted multiple `types=` URL params (`string[]` in Next.js `searchParams`). Submitting the filter form without dates (or with dates) crashed `renderTimeline` with `TypeError: (sp.types ?? "").split is not a function` (500 error).
+2. `getClientTimeline` previously accepted no date/type filters and filtered in JS without SQL bounds, Cairo day-boundary UTC conversion, `from > to` validation, or malformed-date hardening.
+3. Other date-filter pages (`calendar`, `followups`, `finance`, `specialists/[id]`, `audit`) only checked `/^\d{4}-\d{2}-\d{2}$/` regex (failing on impossible dates like `9999-99-99` or `2026-02-31`), and `finance`/`statements` used `lte(toExclusive)` instead of `lt(toExclusive)`.
+
+What changed:
+- Added `parseIsoDate`, `cairoDayStartUtc`, `cairoDayEndUtc`, `parseOptionalDateRange`, `parseSearchParamString`, and `parseSearchParamList` in `src/lib/dates.ts` (DST-safe Africa/Cairo `00:00:00.000`..`23:59:59.999` UTC bounds); hardened `resolveRange`.
+- Updated `getClientTimeline(db, clientId, { from?, to?, types? })` in `src/db/queries/timeline.ts` to build parameterized SQL conditions only for supplied bounds and return `[]` without querying when `from > to`.
+- Built `src/components/domain/timeline-filters.tsx` with optional `from`/`to` date inputs, "مسح" (Clear) button, presets (`الكل` default, `آخر 30 يوم`, `آخر 3 شهور`, `هذه السنة`), active-filter chip, comma-separated `types` URL serialization, and Arabic `from > to` validation alert.
+- Hardened `calendar`, `followups`, `finance`, `specialists/[id]` (also fixed missing hidden `range=custom` input), and `audit` (added optional `from`/`to` date filter in `listAuditLog`). Fixed `lte` → `lt` on `toExclusive` in `src/db/queries/finance.ts`.
+- Updated `e2e/security/stage09-resilience.spec.ts` test #4: previously depended on `/calendar?date=9999-99-99` crashing into the error boundary; now asserts graceful 200 fallback with no stack/SQL leak (error boundary itself remains intact).
+
+Tests run/passed:
+- `npm run typecheck`: PASS, `npm run lint`: PASS
+- `npm run test` (unit): 52/52 PASS (4 new Cairo date/DST/range tests)
+- `npm run test:db` (`test` branch): 25/25 PASS (new timeline SQL range test covering none, only from, only to, both, equal single day, `from > to`, malformed, empty range, 23:59/00:00 Cairo winter & summer DST boundaries)
+- `vitest --project security`: 6/6 PASS
+- Playwright: `stage-r2-timeline-dates`, `stage05-timeline-assessments`, `stage-r1-audit`, and all 21 `e2e/security` specs PASS (25/25)
+- `npm run build` + `npm run cf:build` + workerd smoke: PASS. Worker bundle: **7886.87 KiB / gzip: 1654.58 KiB**.

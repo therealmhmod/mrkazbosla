@@ -8,11 +8,11 @@ import { AddPaymentDialog } from "@/components/domain/add-payment-dialog";
 import { Phone } from "@/components/domain/format";
 import { PaymentsSection } from "@/components/domain/payments-section";
 import { ProfileOverview } from "@/components/domain/profile-overview";
+import { TimelineFilters } from "@/components/domain/timeline-filters";
 import { TimelineMapLazy } from "@/components/domain/timeline-map-lazy";
 import { StatusChip } from "@/components/ui/badge";
 import { Card, CardHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { getDb } from "@/db";
 import { getClientBalanceInfo } from "@/db/queries/billing";
 import { listSpecialists } from "@/db/queries/catalog";
@@ -26,7 +26,13 @@ import {
 } from "@/db/queries/timeline";
 import { getClientById } from "@/db/queries/clients";
 import { getAllSettings, SETTING_KEYS } from "@/db/queries/settings";
-import { cairoDateString, formatDateCairo } from "@/lib/dates";
+import {
+  formatDateCairo,
+  parseOptionalDateRange,
+  parseSearchParamList,
+  parseSearchParamString,
+  todayCairo,
+} from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { formatMoney, parseToPiasters } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -75,11 +81,11 @@ export default async function ClientProfilePage({
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
-    tab?: string;
-    view?: string;
-    types?: string;
-    from?: string;
-    to?: string;
+    tab?: string | string[];
+    view?: string | string[];
+    types?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
   }>;
 }) {
   const { id } = await params;
@@ -90,7 +96,8 @@ export default async function ClientProfilePage({
   if (!client || client.archivedAt) notFound();
 
   const sp = await searchParams;
-  const tab: TabKey = TABS.some((t) => t.key === sp.tab) ? (sp.tab as TabKey) : "overview";
+  const tabParam = parseSearchParamString(sp.tab);
+  const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "overview";
 
   let content: React.ReactNode = null;
 
@@ -351,40 +358,52 @@ function formatTime(date: Date): string {
 async function renderTimeline(
   db: import("@/db").Db,
   client: { id: string; fullName: string; createdAt: Date },
-  sp: { view?: string; types?: string; from?: string; to?: string },
+  sp: {
+    view?: string | string[];
+    types?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+  },
 ) {
-  const [allEvents, links] = await Promise.all([
-    getClientTimeline(db, client.id),
+  const selectedTypes = parseSearchParamList(sp.types).filter(
+    (t): t is (typeof TIMELINE_TYPES)[number] =>
+      (TIMELINE_TYPES as readonly string[]).includes(t),
+  );
+  const activeTypes = selectedTypes.length ? selectedTypes : [...TIMELINE_TYPES];
+  const range = parseOptionalDateRange(sp.from, sp.to);
+  const view = parseSearchParamString(sp.view) === "list" ? "list" : "map";
+  const today = todayCairo();
+
+  const [events, links] = await Promise.all([
+    range.invalidRange
+      ? Promise.resolve([])
+      : getClientTimeline(db, client.id, {
+          from: range.from,
+          to: range.to,
+          types: activeTypes,
+        }),
     getClientLinks(db, client.id),
   ]);
 
-  const selectedTypes = (sp.types ?? "")
-    .split(",")
-    .map((t) => t.trim())
-    .filter((t): t is (typeof TIMELINE_TYPES)[number] =>
-      (TIMELINE_TYPES as readonly string[]).includes(t),
-    );
-  const activeTypes = selectedTypes.length ? selectedTypes : [...TIMELINE_TYPES];
-  const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : null;
-  const to = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) ? sp.to : null;
-
-  const events = allEvents.filter((e) => {
-    if (!activeTypes.includes(e.eventType as (typeof TIMELINE_TYPES)[number])) return false;
-    const day = cairoDateString(e.eventAt);
-    if (from && day < from) return false;
-    if (to && day > to) return false;
-    return true;
-  });
-
-  const view = sp.view === "list" ? "list" : "map";
+  const toolbar = (
+    <TimelineFilters
+      clientId={client.id}
+      view={view}
+      activeTypes={activeTypes}
+      from={range.from}
+      to={range.to}
+      invalidRange={range.invalidRange}
+      todayCairoDate={today}
+    />
+  );
 
   if (view === "list") {
     const desc = [...events].sort((a, b) => b.eventAt.getTime() - a.eventAt.getTime());
     const linkBySpecialist = new Map(links.map((l) => [l.link.specialistId, l]));
     return (
       <Card className="overflow-hidden">
-        <TimelineToolbar clientId={client.id} view={view} activeTypes={activeTypes} from={from} to={to} />
-        {desc.length === 0 ? (
+        {toolbar}
+        {range.invalidRange ? null : desc.length === 0 ? (
           <EmptyState title={ar.profile.tabs.timeline} text={ar.timeline.empty} />
         ) : (
           <div className="p-6">
@@ -451,68 +470,19 @@ async function renderTimeline(
 
   return (
     <Card className="overflow-hidden">
-      <TimelineToolbar clientId={client.id} view={view} activeTypes={activeTypes} from={from} to={to} />
-      <TimelineMapLazy
-        clientName={client.fullName}
-        registeredLabel={formatDateCairo(client.createdAt)}
-        branches={branches}
-        transfers={transfers}
-      />
-      <p className="px-4 py-3 border-t border-line text-xs text-muted">{ar.timeline.legendNote}</p>
+      {toolbar}
+      {range.invalidRange ? null : (
+        <>
+          <TimelineMapLazy
+            clientName={client.fullName}
+            registeredLabel={formatDateCairo(client.createdAt)}
+            branches={branches}
+            transfers={transfers}
+          />
+          <p className="px-4 py-3 border-t border-line text-xs text-muted">{ar.timeline.legendNote}</p>
+        </>
+      )}
     </Card>
-  );
-}
-
-function TimelineToolbar({
-  clientId,
-  view,
-  activeTypes,
-  from,
-  to,
-}: {
-  clientId: string;
-  view: string;
-  activeTypes: string[];
-  from: string | null;
-  to: string | null;
-}) {
-  const segHref = (v: string) => {
-    const params = new URLSearchParams({ tab: "timeline", view: v });
-    if (activeTypes.length < TIMELINE_TYPES.length) params.set("types", activeTypes.join(","));
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
-    return `/clients/${clientId}?${params.toString()}`;
-  };
-  return (
-    <form method="get" className="flex flex-wrap items-center gap-3 p-4 border-b border-line">
-      <input type="hidden" name="tab" value="timeline" />
-      <div className="inline-flex rounded-lg bg-subtle p-1 border border-line" role="group" aria-label={ar.profile.tabs.timeline}>
-        <Link href={segHref("map")} aria-current={view === "map" ? "page" : undefined} className={cn("inline-flex h-8 px-3 rounded-md text-sm font-medium items-center", view === "map" ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink")}>
-          {ar.timeline.mapView}
-        </Link>
-        <Link href={segHref("list")} aria-current={view === "list" ? "page" : undefined} className={cn("inline-flex h-8 px-3 rounded-md text-sm font-medium items-center", view === "list" ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink")}>
-          {ar.timeline.listView}
-        </Link>
-      </div>
-      <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="sr-only">{ar.timeline.filterLegend}</legend>
-        {TIMELINE_TYPES.map((t) => (
-          <label key={t} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-line bg-card text-sm cursor-pointer">
-            <input type="checkbox" name="types" value={t} defaultChecked={activeTypes.includes(t)} className="accent-[#9A7208]" />
-            <span className="w-2 h-2 rounded-full" style={{ background: EVENT_DOT[t] }} aria-hidden="true" />
-            {typeLabel(t)}
-          </label>
-        ))}
-      </fieldset>
-      <input type="hidden" name="view" value={view} />
-      <div className="flex items-center gap-2">
-        <Input type="date" dir="ltr" name="from" defaultValue={from ?? ""} aria-label={ar.calendar.date} className="h-10 w-40 text-start" />
-        <Input type="date" dir="ltr" name="to" defaultValue={to ?? ""} aria-label={ar.calendar.date} className="h-10 w-40 text-start" />
-      </div>
-      <button type="submit" className="inline-flex items-center h-10 px-4 rounded-lg bg-primary-gradient text-white text-sm font-medium shadow-sm">
-        {ar.common.search}
-      </button>
-    </form>
   );
 }
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 
 import {
   clients,
@@ -35,7 +35,7 @@ export async function getSpecialistStatement(
         eq(sessions.specialistId, specialistId),
         isNull(sessions.undoneAt),
         gte(sessions.attendedAt, from),
-        lte(sessions.attendedAt, toExclusive),
+        lt(sessions.attendedAt, toExclusive),
       ),
     )
     .orderBy(asc(sessions.attendedAt));
@@ -47,7 +47,7 @@ export async function getSpecialistStatement(
       and(
         eq(specialistPayouts.specialistId, specialistId),
         gte(specialistPayouts.paidAt, from),
-        lte(specialistPayouts.paidAt, toExclusive),
+        lt(specialistPayouts.paidAt, toExclusive),
       ),
     )
     .orderBy(asc(specialistPayouts.paidAt));
@@ -102,7 +102,7 @@ export async function getDailyCash(db: Db, from: Date, toExclusive: Date): Promi
     .select({ payment: payments, clientName: clients.fullName })
     .from(payments)
     .innerJoin(clients, eq(payments.clientId, clients.id))
-    .where(and(gte(payments.paidAt, from), lte(payments.paidAt, toExclusive)))
+    .where(and(gte(payments.paidAt, from), lt(payments.paidAt, toExclusive)))
     .orderBy(asc(payments.paidAt));
 
   const byMethod = new Map<string, { amount: Piasters; count: number }>();
@@ -160,7 +160,7 @@ export async function getRevenueReport(db: Db, from: Date, toExclusive: Date): P
       and(
         isNull(sessions.undoneAt),
         gte(sessions.attendedAt, from),
-        lte(sessions.attendedAt, toExclusive),
+        lt(sessions.attendedAt, toExclusive),
       ),
     );
 

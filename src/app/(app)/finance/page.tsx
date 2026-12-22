@@ -17,6 +17,8 @@ import {
   cairoLocalToInstant,
   formatDateCairo,
   formatTimeCairo,
+  parseIsoDate,
+  parseSearchParamString,
   resolveRange,
   todayCairo,
 } from "@/lib/dates";
@@ -43,17 +45,24 @@ type TabKey = (typeof TABS)[number]["key"];
 export default async function FinancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; date?: string; range?: string; from?: string; to?: string }>;
+  searchParams: Promise<{
+    tab?: string | string[];
+    date?: string | string[];
+    range?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
-  const tab: TabKey = TABS.some((t) => t.key === params.tab) ? (params.tab as TabKey) : "today";
+  const tabParam = parseSearchParamString(params.tab);
+  const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "today";
   const db = getDb();
   const today = todayCairo();
 
   let content: React.ReactNode = null;
 
   if (tab === "today") {
-    const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today;
+    const date = parseIsoDate(params.date) ?? today;
     const from = cairoLocalToInstant(date, "00:00");
     const to = cairoLocalToInstant(addDaysToDateString(date, 1), "00:00");
     const cash = await getDailyCash(db, from, to);
@@ -136,8 +145,10 @@ export default async function FinancePage({
       </>
     );
   } else if (tab === "revenue") {
-    const preset = params.range ?? "month";
-    const range = resolveRange(preset, params.from, params.to, today);
+    const preset = parseSearchParamString(params.range) || "month";
+    const fromParam = parseIsoDate(params.from) ?? undefined;
+    const toParam = parseIsoDate(params.to) ?? undefined;
+    const range = resolveRange(preset, fromParam, toParam, today);
     const report = await getRevenueReport(db, range.fromInstant, range.toExclusive);
     const maxFinal = Math.max(1, ...report.bySpecialist.map((s) => s.final));
     content = (
@@ -167,9 +178,9 @@ export default async function FinancePage({
           </div>
           {preset === "custom" ? (
             <div className="flex items-center gap-2">
-              <Input type="date" dir="ltr" name="from" defaultValue={params.from ?? range.fromDate} aria-label={ar.calendar.date} className="h-10 w-40 text-start" />
+              <Input type="date" dir="ltr" name="from" defaultValue={fromParam ?? range.fromDate} aria-label={ar.calendar.date} className="h-10 w-40 text-start" />
               <span className="text-muted">–</span>
-              <Input type="date" dir="ltr" name="to" defaultValue={params.to ?? range.toDate} aria-label={ar.calendar.date} className="h-10 w-40 text-start" />
+              <Input type="date" dir="ltr" name="to" defaultValue={toParam ?? range.toDate} aria-label={ar.calendar.date} className="h-10 w-40 text-start" />
               <input type="hidden" name="range" value="custom" />
               <button type="submit" className="inline-flex items-center h-10 px-4 rounded-lg bg-primary-gradient text-white text-sm font-medium shadow-sm">
                 {ar.common.search}

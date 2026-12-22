@@ -11,7 +11,17 @@ import { listClients } from "@/db/queries/clients";
 import { listSpecialists } from "@/db/queries/catalog";
 import { clients as clientsTable, specialistServices, services } from "@/db";
 import { getClientBalanceInfo } from "@/db/queries/billing";
-import { addDaysToDateString, cairoDateString, cairoLocalToInstant, cairoWeekStartSaturday, formatDateCairo, todayCairo } from "@/lib/dates";
+import {
+  addDaysToDateString,
+  cairoDateString,
+  cairoLocalToInstant,
+  cairoWeekStartSaturday,
+  formatDateCairo,
+  parseIsoDate,
+  parseSearchParamList,
+  parseSearchParamString,
+  todayCairo,
+} from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
 import { uuidSchema } from "@/lib/validators/core";
@@ -20,20 +30,20 @@ import { and, eq } from "drizzle-orm";
 export const dynamic = "force-dynamic";
 
 type SearchParams = {
-  view?: string;
-  date?: string;
-  spec?: string;
-  appt?: string;
-  edit?: string;
-  reschedule?: string;
-  new?: string;
-  newDate?: string;
-  newTime?: string;
-  client?: string;
+  view?: string | string[];
+  date?: string | string[];
+  spec?: string | string[];
+  appt?: string | string[];
+  edit?: string | string[];
+  reschedule?: string | string[];
+  new?: string | string[];
+  newDate?: string | string[];
+  newTime?: string | string[];
+  client?: string | string[];
 };
 
-function validDate(value: string | undefined): string {
-  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : todayCairo();
+function validDate(value: unknown): string {
+  return parseIsoDate(value) ?? todayCairo();
 }
 
 function buildHref(base: URLSearchParams, patch: Record<string, string | null>): string {
@@ -52,13 +62,13 @@ export default async function CalendarPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const view = params.view === "day" ? "day" : "week";
+  const view = parseSearchParamString(params.view) === "day" ? "day" : "week";
   const anchor = validDate(params.date);
   const db = getDb();
 
   const specialists = (await listSpecialists(db)).filter((s) => s.active);
   const knownIds = new Set(specialists.map((s) => s.id));
-  const specParamList = (params.spec ?? "").split(",").filter(Boolean);
+  const specParamList = parseSearchParamList(params.spec);
   const selectedIds = specParamList.length
     ? specParamList.filter((id) => knownIds.has(id))
     : specialists.map((s) => s.id);
@@ -107,10 +117,15 @@ export default async function CalendarPage({
     endsAt: r.appointment.endsAt,
   }));
 
-  const apptId = params.appt && uuidSchema.safeParse(params.appt).success ? params.appt : undefined;
-  const editId = params.edit && uuidSchema.safeParse(params.edit).success ? params.edit : undefined;
+  const rawAppt = parseSearchParamString(params.appt);
+  const rawEdit = parseSearchParamString(params.edit);
+  const rawReschedule = parseSearchParamString(params.reschedule);
+  const rawNewTime = parseSearchParamString(params.newTime);
+  const rawClient = parseSearchParamString(params.client);
+  const apptId = rawAppt && uuidSchema.safeParse(rawAppt).success ? rawAppt : undefined;
+  const editId = rawEdit && uuidSchema.safeParse(rawEdit).success ? rawEdit : undefined;
   const rescheduleId =
-    params.reschedule && uuidSchema.safeParse(params.reschedule).success ? params.reschedule : undefined;
+    rawReschedule && uuidSchema.safeParse(rawReschedule).success ? rawReschedule : undefined;
   const drawerApptId = editId ?? rescheduleId;
 
   // Drawer data is only needed when a drawer/panel is open.
@@ -332,9 +347,9 @@ export default async function CalendarPage({
           specialists={selectedSpecialists.map((s) => ({ id: s.id, name: s.name, specialty: s.specialty, color: s.color }))}
           offeredBySpecialist={offeredBySpecialist}
           defaultDate={validDate(params.newDate)}
-          defaultTime={params.newTime && /^\d{2}:\d{2}$/.test(params.newTime) ? params.newTime : "10:00"}
+          defaultTime={rawNewTime && /^\d{2}:\d{2}$/.test(rawNewTime) ? rawNewTime : "10:00"}
           defaultClientId={
-            params.client && clientRows.some((c) => c.id === params.client) ? params.client : undefined
+            rawClient && clientRows.some((c) => c.id === rawClient) ? rawClient : undefined
           }
         />
       ) : null}

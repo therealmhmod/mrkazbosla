@@ -4,10 +4,15 @@ import Link from "next/link";
 import { Num } from "@/components/domain/format";
 import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { getDb } from "@/db";
 import { listAuditLog, listDistinctAuditActions } from "@/db/queries/audit";
-import { formatDateCairo, formatTimeCairo } from "@/lib/dates";
+import {
+  formatDateCairo,
+  formatTimeCairo,
+  parseOptionalDateRange,
+  parseSearchParamString,
+} from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 
 export const dynamic = "force-dynamic";
@@ -17,26 +22,41 @@ const ENTITIES = ["client", "specialist", "service", "appointment", "session", "
 export default async function AuditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ action?: string; entity?: string; page?: string }>;
+  searchParams: Promise<{
+    action?: string | string[];
+    entity?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+    page?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
-  const pageNum = Math.max(1, Number(params.page ?? "1") || 1);
+  const action = parseSearchParamString(params.action);
+  const entity = parseSearchParamString(params.entity);
+  const range = parseOptionalDateRange(params.from, params.to);
+  const pageNum = Math.max(1, Number(parseSearchParamString(params.page) || "1") || 1);
   const db = getDb();
   const [{ rows, total }, actions] = await Promise.all([
-    listAuditLog(db, {
-      action: params.action || undefined,
-      entity: params.entity || undefined,
-      page: pageNum,
-      pageSize: 50,
-    }),
+    range.invalidRange
+      ? Promise.resolve({ rows: [], total: 0 })
+      : listAuditLog(db, {
+          action: action || undefined,
+          entity: entity || undefined,
+          fromUtc: range.fromUtc,
+          toUtc: range.toUtc,
+          page: pageNum,
+          pageSize: 50,
+        }),
     listDistinctAuditActions(db),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / 50));
 
   function href(p: number): string {
     const next = new URLSearchParams();
-    if (params.action) next.set("action", params.action);
-    if (params.entity) next.set("entity", params.entity);
+    if (action) next.set("action", action);
+    if (entity) next.set("entity", entity);
+    if (range.from) next.set("from", range.from);
+    if (range.to) next.set("to", range.to);
     next.set("page", String(p));
     return `/audit?${next.toString()}`;
   }
@@ -48,7 +68,7 @@ export default async function AuditPage({
       <Card className="overflow-hidden">
         <form method="get" className="flex flex-wrap items-center gap-3 p-4 border-b border-line">
           <div className="w-56">
-            <Select name="action" defaultValue={params.action ?? ""} aria-label={ar.audit.filterAction}>
+            <Select name="action" defaultValue={action} aria-label={ar.audit.filterAction}>
               <option value="">{ar.audit.allActions}</option>
               {actions.map((a) => (
                 <option key={a} value={a}>
@@ -58,7 +78,7 @@ export default async function AuditPage({
             </Select>
           </div>
           <div className="w-44">
-            <Select name="entity" defaultValue={params.entity ?? ""} aria-label={ar.audit.filterEntity}>
+            <Select name="entity" defaultValue={entity} aria-label={ar.audit.filterEntity}>
               <option value="">{ar.audit.allEntities}</option>
               {ENTITIES.map((e) => (
                 <option key={e} value={e}>
@@ -67,17 +87,23 @@ export default async function AuditPage({
               ))}
             </Select>
           </div>
+          <Input type="date" dir="ltr" name="from" defaultValue={range.from ?? ""} aria-label={ar.timeline.dateFrom} className="h-11 w-40 text-start" />
+          <Input type="date" dir="ltr" name="to" defaultValue={range.to ?? ""} aria-label={ar.timeline.dateTo} className="h-11 w-40 text-start" />
           <button type="submit" className="inline-flex items-center h-11 px-4 rounded-lg bg-primary-gradient text-white text-sm font-medium shadow-sm">
             {ar.common.search}
           </button>
-          {(params.action || params.entity) && (
+          {(action || entity || range.from || range.to) && (
             <Link href="/audit" className="text-sm text-primary-700 hover:underline">
               {ar.clients.filterClear}
             </Link>
           )}
         </form>
 
-        {rows.length === 0 ? (
+        {range.invalidRange ? (
+          <p role="alert" className="m-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {ar.timeline.invalidDateRange}
+          </p>
+        ) : rows.length === 0 ? (
           <EmptyState title={ar.audit.title} text={ar.audit.empty} />
         ) : (
           <>

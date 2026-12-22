@@ -264,7 +264,7 @@ export default async function CalendarPage({
               <Link
                 key={s.id}
                 href={toggleSpecialist(s.id)}
-                aria-pressed={on}
+                aria-current={on ? "true" : undefined}
                 className={cn(
                   "inline-flex items-center gap-2 h-9 px-3 rounded-full border text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                   !on && "border-dashed text-muted",

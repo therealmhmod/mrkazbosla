@@ -39,8 +39,11 @@ describe("route inventory requires auth guards", () => {
 
   it("every API route references an auth guard", () => {
     const apiRoutes = files.filter((f) => f.startsWith("api/") && f.endsWith("route.ts"));
-    // The Managed Auth proxy is the only public-by-design API surface.
-    const guarded = apiRoutes.filter((f) => !f.startsWith("api/auth/"));
+    // The Managed Auth proxy and the static-404 catch-all are the only
+    // public-by-design API surfaces (the catch-all touches no data).
+    const guarded = apiRoutes.filter(
+      (f) => !f.startsWith("api/auth/") && !f.startsWith("api/[...rest]/"),
+    );
     for (const route of guarded) {
       const content = read(join(APP_DIR, route));
       const hasGuard =
@@ -49,6 +52,38 @@ describe("route inventory requires auth guards", () => {
         content.includes("getAuth()");
       expect(hasGuard, `${route} must call requireStaff/getStaffUser`).toBe(true);
     }
+  });
+
+  it("every server-actions module goes through withStaffAction", () => {
+    const actionsDir = join(process.cwd(), "src", "server", "actions");
+    const files = readdirSync(actionsDir).filter((f) => f.endsWith(".ts"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const content = read(join(actionsDir, file));
+      expect(content, `${file} must use withStaffAction`).toContain("withStaffAction");
+    }
+  });
+
+  it("no console logging of sensitive fields in src", () => {
+    const roots = [join(process.cwd(), "src")];
+    const sensitive = /\b(fullName|caseSummary|guardianName|guardianPhone|whatsappPhone|password|sessionToken|cookieSecret)\b/;
+    const offenders: string[] = [];
+    const stack = [...roots];
+    while (stack.length) {
+      const dir = stack.pop() as string;
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        if (statSync(full).isDirectory()) stack.push(full);
+        else if (/\.(ts|tsx)$/.test(entry)) {
+          for (const line of read(full).split(/\r?\n/)) {
+            if (/console\.(log|warn|error|info|debug)/.test(line) && sensitive.test(line)) {
+              offenders.push(`${relative(process.cwd(), full)}: ${line.trim().slice(0, 120)}`);
+            }
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it("no dangerouslySetInnerHTML anywhere in app/components", () => {

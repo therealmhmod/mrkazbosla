@@ -23,3 +23,7 @@
 
 ## Stage-gate blockers
 - None currently. Anything added here must include what was tried and the exact error.
+- Note (2026-12-22): `neon env pull` failed once for the Realtime secret with
+  “supplied credentials do not pass authentication” (expired OAuth token for
+  that call), while other Neon API calls kept working. If it recurs, run
+  `neon login` to refresh. The app does not use Realtime, so it is not blocked.

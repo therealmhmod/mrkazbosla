@@ -26,6 +26,7 @@ export default defineConfig({
           name: "db",
           include: ["tests/db/**/*.test.ts"],
           environment: "node",
+          testTimeout: 30_000,
           globalSetup: ["tests/db/global-setup.ts"],
         },
       }),

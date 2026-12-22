@@ -134,7 +134,7 @@ export default async function ClientsPage({
           </button>
           <Link
             href={owingOnly ? "/clients" : "/clients?owing=1"}
-            aria-pressed={owingOnly}
+            aria-current={owingOnly ? "true" : undefined}
             className={cn(
               "inline-flex items-center gap-2 h-11 px-4 rounded-lg border text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40",
               owingOnly

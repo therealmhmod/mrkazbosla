@@ -476,3 +476,34 @@ Tests:
 - `.env.example` verified complete (all vars incl. test/staff/scan-relevant).
 
 Open items: Stage 11 final audit + fresh-test-branch full re-run.
+
+---
+
+## Round 2
+
+### Stage R1 — Baseline and audit · 2026-12-22
+What changed:
+- Created Neon branch `perf` as a child of `dev` (`br-weathered-wind-bg09d7d4`).
+- Committed Stage 11 leftover security updates (`docs/SECURITY.md`, `src/lib/auth/server.ts` 60s `sessionDataTtl`, `tests/security/route-inventory.test.ts`, `e2e/security/stage11-security.spec.ts`, `DEPLOY.md`, `docs/BLOCKERS.md`).
+- Installed `@axe-core/playwright` (devDependency) and added `e2e/stage-r1-audit.spec.ts` auditing console errors, page errors, RTL attributes, and axe violations across all 18 routes.
+- Fixed 2 test reliability issues: (1) `e2e/stage00-foundation.spec.ts` logout test used shared `AUTH_FILE`, revoking the shared session under 60s TTL — switched to a fresh login context; (2) raised Vitest `db` project `testTimeout` to 30s for remote Neon RTT.
+- Fixed 2 critical axe violations (`aria-allowed-attr`: `aria-pressed` on `<Link>`) on `/clients` and `/calendar`.
+- Wrote full PRD §5.1–5.10 audit and prioritized fix list in `docs/GAP_REPORT.md`.
+
+Tests run/passed:
+- `npm run typecheck`: PASS (0 errors)
+- `npm run lint`: PASS (0 errors, 0 warnings)
+- `npm run test` (unit): 48/48 PASS
+- `npm run test:db` (`test` branch): 24/24 PASS
+- `vitest --project security`: 6/6 PASS
+- `npm run test:e2e`: 46/46 PASS (incl. all 21 security specs + new R1 axe/console audit)
+- `npm run secret-scan`: PASS (0 findings across 218 tracked files, git history, client bundles)
+- `npm run build` + `npm run cf:build`: PASS
+- Local `workerd` smoke (`127.0.0.1:8787`): 4/4 PASS
+
+Measurements:
+- Worker bundle size (`wrangler deploy --dry-run`): **7822.84 KiB uncompressed / 1640.59 KiB (~1.60 MiB) gzipped**.
+- Console errors / page errors across 18 routes: 0 / 0.
+- TODO/FIXME/skipped tests: 0.
+
+Open items: Prioritized fix list in `docs/GAP_REPORT.md` (starting Stage R2 immediately).

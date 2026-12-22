@@ -20,10 +20,10 @@ export type StaffUser = {
 export function getAuth() {
   return createNeonAuth({
     baseUrl: getAuthBaseUrl(),
-    // 1h signed session-data cache (SDK default is 5 min; longer-lived staff
-    // sessions refresh less often). Refresh still happens eventually — see
-    // the RSC fallback in getStaffUser below.
-    cookies: { secret: getAuthCookieSecret(), sessionDataTtl: 3600 },
+    // Short signed session-data cache (60s): bounds the window in which a
+    // replayed cookie is honored from cache after logout to ~1 minute.
+    // Refresh inside RSC is handled by the fallback in getStaffUser below.
+    cookies: { secret: getAuthCookieSecret(), sessionDataTtl: 60 },
   });
 }
 

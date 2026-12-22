@@ -79,7 +79,7 @@ export function FollowupCard({
 
   return (
     <Card>
-      <div className={cn("p-5 flex flex-col gap-4", status === "done" && "opacity-75")}>
+      <div className={cn("p-5 flex flex-col gap-4", status === "done" && "bg-subtle/50")}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Avatar name={item.clientName} />

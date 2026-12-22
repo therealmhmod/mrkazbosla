@@ -81,7 +81,7 @@ export default async function AuditPage({
           <EmptyState title={ar.audit.title} text={ar.audit.empty} />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-start text-xs font-medium text-muted border-b border-line bg-subtle/60">

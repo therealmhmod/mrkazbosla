@@ -44,9 +44,10 @@ test("authenticated shell has no horizontal overflow at 1280px and 390px", async
 });
 
 test("logout ends the session (protected pages redirect again)", async ({ browser }) => {
-  const context = await browser.newContext({ storageState: AUTH_FILE });
+  // Sign in with a fresh session so logging out does not revoke the shared AUTH_FILE session.
+  const context = await browser.newContext({ storageState: undefined });
   const page = await context.newPage();
-  await page.goto("/");
+  await loginWithTestStaff(page);
   await expect(page.getByLabel("القائمة الرئيسية")).toBeVisible();
   await page.getByRole("button", { name: "تسجيل الخروج" }).first().click();
   await expect(page).toHaveURL(/\/login$/);

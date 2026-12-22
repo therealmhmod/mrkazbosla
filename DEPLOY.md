@@ -38,6 +38,25 @@ npx wrangler secret put NEON_AUTH_COOKIE_SECRET     # fresh value: openssl rand 
 npx wrangler secret put DATABASE_URL                # fallback only (Hyperdrive is primary)
 ```
 
+## 3a. Optional hardening — least-privilege app role
+
+By default the app connects as the branch owner role. For defense in depth,
+create a dedicated role **without DDL** and point Hyperdrive/`DATABASE_URL`
+at it (migrations keep using the owner connection string):
+
+```sql
+CREATE ROLE bousla_app LOGIN PASSWORD '<strong-random>';
+GRANT CONNECT ON DATABASE neondb TO bousla_app;
+GRANT USAGE ON SCHEMA public TO bousla_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO bousla_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO bousla_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO bousla_app;
+-- Views are covered by the SELECT grant above. No CREATE/DROP privileges.
+```
+
+Then create the Hyperdrive origin with this role's connection string and set
+`DATABASE_URL` to it as well. Verify login + one attendance still work.
+
 ## 3. Apply migrations to the production branch (before deploying code)
 
 ```bash

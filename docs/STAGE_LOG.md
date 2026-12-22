@@ -445,3 +445,34 @@ in the same error boundary, verified above); a hard DB outage is also covered by
 the Stage 0/8 workerd smoke + error-boundary behavior.
 
 Open items: Stage 10 (deploy docs + secret scan), Stage 11 (full security audit).
+
+## Stage 10 — Deploy readiness · 2026-12-22
+Built:
+- `README.md`: local setup (Neon dev/test branches, staff creation procedure,
+  seed, workerd local preview via generated `wrangler.local.jsonc`), command
+  table, env notes, backups (PITR + pg_dump), layout.
+- `DEPLOY.md`: exact ordered owner steps — R2 bucket + Hyperdrive creation,
+  `wrangler.jsonc` id fill-in, secret list (`NEON_AUTH_BASE_URL`,
+  `NEON_AUTH_COOKIE_SECRET`, `DATABASE_URL` fallback), production migration
+  command (guarded override), staff creation with sign-up re-disable, trusted
+  domain registration, Workers Builds settings (build `npm run cf:build`,
+  deploy `npx opennextjs-cloudflare deploy`), custom domain, post-deploy smoke
+  checklist (incl. sign-up rejection probe), rollback (Worker deployment
+  rollback; Neon PITR restore-to-new-branch warning).
+- `scripts/secret-scan.mjs` (`npm run secret-scan`): checks every local env
+  secret value + credential patterns against all git-tracked files, full git
+  history patches, and built client bundles (`.next/static`,
+  `.open-next/assets`); placeholder template strings excluded.
+
+Tests:
+- Secret scan **PASS**: 23 local secret values, 215 tracked files + history +
+  bundles, 0 findings. (First run flagged only the intentional
+  `placeholder:placeholder` Hyperdrive template string in `wrangler.jsonc`;
+  scanner now ignores placeholder matches — still catches real credentials.)
+- `npm audit --omit=dev`: 0 critical, 0 high, 5 moderate — all in dev tooling
+  transitive deps (`esbuild` ≤0.24.2 via drizzle-kit dev-server advisory,
+  `terser` sourcemap advisory); none ship in the Worker runtime. Accepted-risk
+  documented for Stage 11; no forced downgrades were applied.
+- `.env.example` verified complete (all vars incl. test/staff/scan-relevant).
+
+Open items: Stage 11 final audit + fresh-test-branch full re-run.

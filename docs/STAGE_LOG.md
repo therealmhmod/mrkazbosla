@@ -234,3 +234,38 @@ Bugs found & fixed:
 
 Open items: follow-ups page itself is Stage 4 (rows are created correctly here);
 specialist statements/finance are Stage 6 and will read the same snapshots.
+
+## Stage 4 — Weekly follow-up · 2026-12-22
+Built:
+- Follow-ups page per index-v3: Saturday-week navigator (prev/today/next),
+  progress counter + bar, status segment filters + specialist filter, cards with
+  client/specialist/last-session, case-summary snippet, due date, status select,
+  note field, تمت المتابعة action, `tel:` call link and a WhatsApp popover with
+  the settings-template message prefilled and editable before opening wa.me.
+- Settings page: follow-up delay days, WhatsApp template editor with variable
+  chips + live preview, center phone, week-start fixed to Saturday, staff section
+  showing the signed-in staffer with the manual Neon-CLI creation note.
+  `saveSettings` upserts keys transactionally with an audit row.
+- `src/lib/whatsapp.ts`: Egyptian number normalization (01…, +20…, 0020…,
+  spaces/dashes → `20…`), template variable rendering, wa.me link building.
+- Actions: `updateFollowup` (status/note/channel, done_by/done_at management).
+
+Tests:
+- typecheck PASS, lint PASS.
+- Unit: 39 passed (WhatsApp normalization incl. invalid numbers, template vars).
+- DB: 21 passed (incl. new followups test: two attendances in one week → exactly
+  one follow-up, due next Cairo day by default delay).
+- Playwright: 22/22 passed (Stages 0–4 + security). Stage 4: attend → appears in
+  this week's list → note + done chip → WhatsApp href matches `wa.me/201…?text=`;
+  settings template/delay persist across reload.
+- `npm run build` PASS; `opennextjs-cloudflare build` PASS.
+- **Workerd smoke PASS** (login + DB-backed `/clients` + sign-up rejected);
+  server-functions bundle 21.41 MB uncompressed (Stage 3: 20.98 MB).
+
+Bugs found & fixed:
+- `no_answer` vs i18n key `noanswer` type mismatch in the follow-up card.
+- Status assertion matched `<option>` elements as well as the chip → scoped/first().
+
+Open items: settings staff list is informational only (accounts are created in
+Neon, per the Managed Auth decision); the follow-up WhatsApp template defaults
+ship in the seed.

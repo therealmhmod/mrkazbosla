@@ -48,20 +48,21 @@ export async function getTodayAppointments(
 
   if (!rows.length) return [];
 
-  const shares = await db
-    .select({
-      specialistId: specialistServices.specialistId,
-      serviceId: specialistServices.serviceId,
-      share: specialistServices.specialistShare,
-    })
-    .from(specialistServices);
+  const clientIds = [...new Set(rows.map((r) => r.appointment.clientId))];
+  const [shares, balanceRows] = await Promise.all([
+    db
+      .select({
+        specialistId: specialistServices.specialistId,
+        serviceId: specialistServices.serviceId,
+        share: specialistServices.specialistShare,
+      })
+      .from(specialistServices),
+    db.execute(
+      sql`SELECT client_id, balance FROM client_balances WHERE client_id = ANY(${`{${clientIds.join(",")}}`}::uuid[])`,
+    ),
+  ]);
   const shareMap = new Map(
     shares.map((s) => [`${s.specialistId}|${s.serviceId}`, s.share]),
-  );
-
-  const clientIds = [...new Set(rows.map((r) => r.appointment.clientId))];
-  const balanceRows = await db.execute(
-    sql`SELECT client_id, balance FROM client_balances WHERE client_id = ANY(${`{${clientIds.join(",")}}`}::uuid[])`,
   );
   const balanceMap = new Map(
     (balanceRows as unknown as Array<{ client_id: string; balance: unknown }>).map((r) => [

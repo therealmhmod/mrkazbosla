@@ -2,6 +2,7 @@ import "server-only";
 
 import { createNeonAuth } from "@neon/auth/next/server";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 import { getAuthBaseUrl, getAuthCookieSecret } from "@/lib/env";
 
@@ -61,13 +62,7 @@ async function getStaffUserViaUpstream(): Promise<StaffUser | null> {
   }
 }
 
-/**
- * The signed-in staff user, or null when signed out / another user.
- * Pass the user id the page was loaded for; a different signed-in user
- * counts as signed out (prevents stale tabs acting as someone else).
- */
-export async function getStaffUser(pageUserId?: string): Promise<StaffUser | null> {
-  let user: StaffUser | null;
+const readStaffSessionCached = cache(async (): Promise<StaffUser | null> => {
   try {
     const { data, error } = await getAuth().getSession();
     if (error) {
@@ -76,12 +71,19 @@ export async function getStaffUser(pageUserId?: string): Promise<StaffUser | nul
       return null;
     }
     const raw = data?.user ?? null;
-    user = raw ? { id: raw.id, email: raw.email, name: raw.name ?? null } : null;
+    return raw ? { id: raw.id, email: raw.email, name: raw.name ?? null } : null;
   } catch {
     // e.g. SDK cache-refresh trying to set a cookie inside an RSC render.
-    user = await getStaffUserViaUpstream();
-    if (!user) return null;
+    return getStaffUserViaUpstream();
   }
+});
+
+/**
+ * The signed-in staff user, or null when signed out / another user.
+ * Memoized per request via React cache() so layout + page never validate twice.
+ */
+export async function getStaffUser(pageUserId?: string): Promise<StaffUser | null> {
+  const user = await readStaffSessionCached();
   if (!user) return null;
   if (pageUserId !== undefined && user.id !== pageUserId) return null;
   return user;

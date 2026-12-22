@@ -1,0 +1,28 @@
+name: Performance Benchmarks (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      load_seconds:
+        description: "Autocannon load duration in seconds"
+        required: false
+        default: "30"
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Run production build
+        run: npm run build
+      - name: Run bundle analysis
+        run: npm run perf:lh
+      - name: Note on DB & authenticated benchmarks
+        run: |
+          echo "Provide .env.perf.local (Neon perf branch) and STAFF_EMAIL/STAFF_PASSWORD via repository secrets when enabling full perf:db, perf:web, and perf:load in CI."

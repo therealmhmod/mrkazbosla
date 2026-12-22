@@ -63,15 +63,17 @@ export function FollowupCard({
   const telHref = normalized ? `tel:+${normalized}` : `tel:${item.clientPhone.replace(/[^\d+]/g, "")}`;
 
   function save(patch: { status?: string; note?: string; channel?: string }) {
+    const prevStatus = status;
+    if (patch.status) setStatus(patch.status); // Optimistic UI update
     startTransition(async () => {
       setError(null);
       setSaved(false);
       const result = await updateFollowup({ id: item.id, ...patch });
       if (result.ok) {
-        if (patch.status) setStatus(patch.status);
         setSaved(true);
         router.refresh();
       } else {
+        if (patch.status) setStatus(prevStatus); // Rollback on error
         setError(result.error);
       }
     });

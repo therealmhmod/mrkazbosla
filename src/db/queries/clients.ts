@@ -3,6 +3,7 @@ import "server-only";
 import { and, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { clientSpecialistLinks, clients, specialists, type Db } from "@/db";
+import { normalizeArabic } from "@/lib/arabic";
 
 export type ClientRow = typeof clients.$inferSelect;
 
@@ -30,8 +31,13 @@ export async function listClients(db: Db, filters: ClientListFilters = {}) {
   if (filters.status) conditions.push(eq(clients.status, filters.status));
   const q = filters.query?.trim();
   if (q) {
+    const norm = normalizeArabic(q);
+    const likeNorm = `%${norm}%`;
     conditions.push(
-      or(ilike(clients.fullName, `%${q}%`), ilike(clients.phone, `%${q}%`)),
+      or(
+        sql`clients.full_name_normalized ILIKE ${likeNorm}`,
+        ilike(clients.phone, likeNorm),
+      ),
     );
   }
   if (filters.specialistId) {
@@ -101,14 +107,15 @@ export async function getOngoingSpecialistsByClient(db: Db, clientIds: string[])
 export async function searchClientsByNameOrPhone(db: Db, query: string, limit = 10) {
   const q = query.trim();
   if (!q) return [];
-  const like = `%${q}%`;
+  const norm = normalizeArabic(q);
+  const like = `%${norm}%`;
   return db
     .select()
     .from(clients)
     .where(
       and(
         isNull(clients.archivedAt),
-        or(ilike(clients.fullName, like), ilike(clients.phone, like)),
+        or(sql`clients.full_name_normalized ILIKE ${like}`, ilike(clients.phone, like)),
       ),
     )
     .orderBy(clients.fullName)

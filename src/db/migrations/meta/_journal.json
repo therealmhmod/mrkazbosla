@@ -71,6 +71,13 @@
       "when": 1797944889166,
       "tag": "0009_wandering_domino",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797960000000,
+      "tag": "0010_perf_indexes_and_arabic_search",
+      "breakpoints": true
     }
   ]
 }

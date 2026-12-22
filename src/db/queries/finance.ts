@@ -25,37 +25,41 @@ export async function getSpecialistStatement(
   from: Date,
   toExclusive: Date,
 ) {
-  const sessionRows = await db
-    .select({ session: sessions, clientName: clients.fullName, serviceName: services.name })
-    .from(sessions)
-    .innerJoin(clients, eq(sessions.clientId, clients.id))
-    .innerJoin(services, eq(sessions.serviceId, services.id))
-    .where(
-      and(
-        eq(sessions.specialistId, specialistId),
-        isNull(sessions.undoneAt),
-        gte(sessions.attendedAt, from),
-        lt(sessions.attendedAt, toExclusive),
-      ),
-    )
-    .orderBy(asc(sessions.attendedAt));
-
-  const payoutsInRange = await db
-    .select()
-    .from(specialistPayouts)
-    .where(
-      and(
-        eq(specialistPayouts.specialistId, specialistId),
-        gte(specialistPayouts.paidAt, from),
-        lt(specialistPayouts.paidAt, toExclusive),
-      ),
-    )
-    .orderBy(asc(specialistPayouts.paidAt));
-
-  const allPayouts = await db
-    .select()
-    .from(specialistPayouts)
-    .where(eq(specialistPayouts.specialistId, specialistId));
+  const [sessionRows, payoutsInRange, allTimeEarnedRow, allTimePaidRow] = await Promise.all([
+    db
+      .select({ session: sessions, clientName: clients.fullName, serviceName: services.name })
+      .from(sessions)
+      .innerJoin(clients, eq(sessions.clientId, clients.id))
+      .innerJoin(services, eq(sessions.serviceId, services.id))
+      .where(
+        and(
+          eq(sessions.specialistId, specialistId),
+          isNull(sessions.undoneAt),
+          gte(sessions.attendedAt, from),
+          lt(sessions.attendedAt, toExclusive),
+        ),
+      )
+      .orderBy(asc(sessions.attendedAt)),
+    db
+      .select()
+      .from(specialistPayouts)
+      .where(
+        and(
+          eq(specialistPayouts.specialistId, specialistId),
+          gte(specialistPayouts.paidAt, from),
+          lt(specialistPayouts.paidAt, toExclusive),
+        ),
+      )
+      .orderBy(asc(specialistPayouts.paidAt)),
+    db
+      .select({ total: sql<string>`COALESCE(SUM(${sessions.snapshotSpecialistShare}), 0)::text` })
+      .from(sessions)
+      .where(and(eq(sessions.specialistId, specialistId), isNull(sessions.undoneAt))),
+    db
+      .select({ total: sql<string>`COALESCE(SUM(${specialistPayouts.amount}), 0)::text` })
+      .from(specialistPayouts)
+      .where(eq(specialistPayouts.specialistId, specialistId)),
+  ]);
 
   const earned = sessionRows.reduce(
     (sum, r) => sum + parseToPiasters(r.session.snapshotSpecialistShare),
@@ -65,16 +69,8 @@ export async function getSpecialistStatement(
     (sum, p) => sum + parseToPiasters(p.amount),
     0,
   );
-  const paidAllTime = allPayouts.reduce((sum, p) => sum + parseToPiasters(p.amount), 0);
-
-  // All-time earned for the true remaining-owed figure.
-  const allSessions = await db
-    .select({ share: sessions.snapshotSpecialistShare })
-    .from(sessions)
-    .where(
-      and(eq(sessions.specialistId, specialistId), isNull(sessions.undoneAt)),
-    );
-  const earnedAllTime = allSessions.reduce((sum, s) => sum + parseToPiasters(s.share), 0);
+  const earnedAllTime = parseToPiasters(allTimeEarnedRow[0]?.total ?? "0");
+  const paidAllTime = parseToPiasters(allTimePaidRow[0]?.total ?? "0");
 
   return {
     sessions: sessionRows,
@@ -300,67 +296,86 @@ export type RevenueReport = {
 };
 
 export async function getRevenueReport(db: Db, from: Date, toExclusive: Date): Promise<RevenueReport> {
-  const rows = await db
-    .select({ session: sessions, specialistName: specialists.name, specialistColor: specialists.color, serviceName: services.name })
-    .from(sessions)
-    .innerJoin(specialists, eq(sessions.specialistId, specialists.id))
-    .innerJoin(services, eq(sessions.serviceId, services.id))
-    .where(
-      and(
-        isNull(sessions.undoneAt),
-        gte(sessions.attendedAt, from),
-        lt(sessions.attendedAt, toExclusive),
-      ),
-    );
+  const fromIso = from.toISOString();
+  const toIso = toExclusive.toISOString();
 
-  let totalFinal = 0;
-  let totalCenter = 0;
-  let totalSpecialist = 0;
-  const bySpec = new Map<string, RevenueReport["bySpecialist"][number]>();
-  const bySvc = new Map<string, RevenueReport["byService"][number]>();
+  const [specRows, svcRows] = await Promise.all([
+    db.execute(sql`
+      SELECT
+        sp.id AS specialist_id,
+        sp.name,
+        sp.color,
+        COUNT(*)::int AS cnt,
+        COALESCE(SUM(s.snapshot_final_price), 0)::text AS final_sum,
+        COALESCE(SUM(s.snapshot_specialist_share), 0)::text AS spec_sum,
+        COALESCE(SUM(s.snapshot_center_share), 0)::text AS center_sum
+      FROM sessions s
+      JOIN specialists sp ON sp.id = s.specialist_id
+      WHERE s.undone_at IS NULL
+        AND s.attended_at >= ${fromIso}::timestamptz
+        AND s.attended_at < ${toIso}::timestamptz
+      GROUP BY sp.id, sp.name, sp.color
+      ORDER BY SUM(s.snapshot_final_price) DESC
+    `),
+    db.execute(sql`
+      SELECT
+        sv.id AS service_id,
+        sv.name,
+        COUNT(*)::int AS cnt,
+        COALESCE(SUM(s.snapshot_final_price), 0)::text AS final_sum,
+        COALESCE(SUM(s.snapshot_center_share), 0)::text AS center_sum
+      FROM sessions s
+      JOIN services sv ON sv.id = s.service_id
+      WHERE s.undone_at IS NULL
+        AND s.attended_at >= ${fromIso}::timestamptz
+        AND s.attended_at < ${toIso}::timestamptz
+      GROUP BY sv.id, sv.name
+      ORDER BY SUM(s.snapshot_final_price) DESC
+    `),
+  ]);
 
-  for (const r of rows) {
-    const final = parseToPiasters(r.session.snapshotFinalPrice);
-    const share = parseToPiasters(r.session.snapshotSpecialistShare);
-    const center = parseToPiasters(r.session.snapshotCenterShare);
-    totalFinal += final;
-    totalCenter += center;
-    totalSpecialist += share;
+  const bySpecialist = (
+    specRows as unknown as Array<{
+      specialist_id: string;
+      name: string;
+      color: string;
+      cnt: number;
+      final_sum: string;
+      spec_sum: string;
+      center_sum: string;
+    }>
+  ).map((r) => ({
+    specialistId: r.specialist_id,
+    name: r.name,
+    color: r.color,
+    count: Number(r.cnt),
+    final: parseToPiasters(r.final_sum),
+    specialist: parseToPiasters(r.spec_sum),
+    center: parseToPiasters(r.center_sum),
+  }));
 
-    const spec = bySpec.get(r.session.specialistId) ?? {
-      specialistId: r.session.specialistId,
-      name: r.specialistName,
-      color: r.specialistColor,
-      count: 0,
-      final: 0,
-      specialist: 0,
-      center: 0,
-    };
-    spec.count += 1;
-    spec.final += final;
-    spec.specialist += share;
-    spec.center += center;
-    bySpec.set(r.session.specialistId, spec);
-
-    const svc = bySvc.get(r.session.serviceId) ?? {
-      serviceId: r.session.serviceId,
-      name: r.serviceName,
-      count: 0,
-      final: 0,
-      center: 0,
-    };
-    svc.count += 1;
-    svc.final += final;
-    svc.center += center;
-    bySvc.set(r.session.serviceId, svc);
-  }
+  const byService = (
+    svcRows as unknown as Array<{
+      service_id: string;
+      name: string;
+      cnt: number;
+      final_sum: string;
+      center_sum: string;
+    }>
+  ).map((r) => ({
+    serviceId: r.service_id,
+    name: r.name,
+    count: Number(r.cnt),
+    final: parseToPiasters(r.final_sum),
+    center: parseToPiasters(r.center_sum),
+  }));
 
   return {
-    totalFinal,
-    totalCenter,
-    totalSpecialist,
-    bySpecialist: [...bySpec.values()].sort((a, b) => b.final - a.final),
-    byService: [...bySvc.values()].sort((a, b) => b.final - a.final),
+    totalFinal: bySpecialist.reduce((s, r) => s + r.final, 0),
+    totalCenter: bySpecialist.reduce((s, r) => s + r.center, 0),
+    totalSpecialist: bySpecialist.reduce((s, r) => s + r.specialist, 0),
+    bySpecialist,
+    byService,
   };
 }
 

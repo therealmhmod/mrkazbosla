@@ -166,3 +166,9 @@ with the real domain if you used a placeholder, and set `APP_ENV=production`
 - Staff accounts: create/disable only via the Neon CLI steps above.
 - Realtime/AI Gateway: intentionally unused in v1 (see `docs/ASSUMPTIONS.md`);
   no credits, origins, or secrets needed for them.
+- **Performance & Neon cold-start decision:** See `docs/PERFORMANCE.md` for full
+  benchmarks (0.1–3.3 ms warm SQL, 0 CLS, 0 TBT, ~1.68 MiB gzipped Worker).
+  After idle scale-to-zero, the first Neon query warms shared buffers (~11–88 ms
+  compute + wake-up time). During clinic reception hours, consider raising
+  Neon's auto-suspend timeout (e.g. 30–60 min) or disabling scale-to-zero on
+  `production` in the Neon console.

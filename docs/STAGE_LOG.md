@@ -598,3 +598,16 @@ Tests run/passed:
 - `npm run typecheck`: PASS, `npm run lint`: PASS.
 - `npm run test` (unit): 53/53 PASS, `npm run test:db` (`test` branch): 26/26 PASS, `vitest --project security`: 6/6 PASS.
 - `npm run build` + `npm run cf:build` + workerd smoke: PASS.
+
+### Stage R7 — Performance measurement & optimization · 2026-12-22
+What changed:
+- Seeded Neon `perf` branch (`scripts/seed-perf.ts`, `npm run perf:seed`, fixed PRNG seed `20261222`): 15 specialists, 28 services, 3,015 clients, 40,000 appointments, 30,000 attended sessions via real `mark_attended()`, 12,000 payments, 43,867 ledger entries, 3,000 follow-ups, 600 assessments, 3 heavy clients (1,600+ events each). Reconciliation: 0 drift, 0 share mismatches.
+- Added migration `0010_perf_indexes_and_arabic_search.sql` (applied to `perf`, `dev`, `test`): `normalize_arabic()` IMMUTABLE SQL function + stored generated `clients.full_name_normalized` + partial GIN trigram index, plus 7 composite/partial indexes (`payments_paid_at_idx`, `payments_client_paid_at_idx`, `sessions_client_attended_idx`, `sessions_attended_active_idx`, `appointments_client_starts_idx`, `assessment_reports_client_idx`, `audit_log_created_at_idx`).
+- Optimized queries & server/UI: Arabic-normalized client search (`src/db/queries/clients.ts`), SQL `SUM`/`GROUP BY` + `Promise.all` in `getSpecialistStatement` & `getRevenueReport`, parallelized `getTodayAppointments`, React `cache()` on `getStaffUser()`, optimistic status updates with rollback on `FollowupCard`.
+- Added perf tooling scripts (`perf:seed`, `perf:reset`, `perf:db`, `perf:lh`, `perf:web`, `perf:load` using `autocannon`, `perf`) + `.github/workflows/perf.yml` + `docs/PERFORMANCE.md` + cold-start note in `DEPLOY.md`.
+
+Measurements & tests:
+- `perf:db` (11/11 PASS, 0 big-table seq scans, RTT 57–71ms): `finance_daily_cash` 0.80ms Seq Scan → 0.10ms Index Scan; Arabic search 0.29ms; heavy 1,600-event timeline aggregates 2.53ms; `mark_attended` 3.1–11.3ms.
+- `perf:web` (7 runs): CLS = 0, TBT = 0 on all routes; desktop LCP 525–1014ms (<= 1.2s); throttled mobile LCP 712–1024ms (<= 2.0s); interactions: timeline legend toggle p95 34.3ms, global search p95 5.1ms.
+- `perf:lh`: core shared JS ~146.5 KB gzipped (<= 170 KB); lazy mind-map chunk 101.1 KB gzipped.
+- `perf:load` (25 VUs, 20s): 705 requests, 35.25 RPS, 0 errors.

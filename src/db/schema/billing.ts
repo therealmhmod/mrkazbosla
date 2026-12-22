@@ -158,6 +158,32 @@ export const followups = pgTable(
 // custom migration 0005 (not modeled as pgViews here — drizzle-kit generate
 // misbehaves on .existing() views in this setup; queries use raw SQL).
 
+export const specialistPayouts = pgTable(
+  "specialist_payouts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    specialistId: uuid("specialist_id")
+      .notNull()
+      .references(() => specialists.id, { onDelete: "restrict" }),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    method: text("method").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
+    periodFrom: date("period_from"),
+    periodTo: date("period_to"),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("specialist_payouts_specialist_paid_idx").on(table.specialistId, table.paidAt),
+    check("specialist_payouts_amount_positive", sql`${table.amount} > 0`),
+    check(
+      "specialist_payouts_method_valid",
+      sql`${table.method} IN ('cash', 'vodafone_cash', 'instapay')`,
+    ),
+  ],
+);
+
+export type SpecialistPayoutRow = typeof specialistPayouts.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
 export type LedgerEntryRow = typeof ledgerEntries.$inferSelect;

@@ -9,15 +9,21 @@ import { SpecialistForm } from "@/components/domain/specialist-form";
 import { SpecialistHoursForm } from "@/components/domain/specialist-hours";
 import { SpecialistServicesMatrix } from "@/components/domain/specialist-matrix";
 import { StatusChip } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Money } from "@/components/domain/format";
+import { CsvExportButton, PrintButton, RecordPayoutButton } from "@/components/domain/statement-actions";
+import { Input } from "@/components/ui/input";
 import { getDb } from "@/db";
 import {
   getSpecialistById,
   getSpecialistHours,
   getSpecialistServiceMatrix,
 } from "@/db/queries/catalog";
+import { getSpecialistStatement } from "@/db/queries/finance";
+import { formatDateCairo, formatTimeCairo, resolveRange } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
+import { parseToPiasters } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { uuidSchema } from "@/lib/validators/core";
 
@@ -37,7 +43,7 @@ export default async function SpecialistProfilePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; range?: string; from?: string; to?: string }>;
 }) {
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
@@ -46,7 +52,7 @@ export default async function SpecialistProfilePage({
   const specialist = await getSpecialistById(db, id);
   if (!specialist || specialist.archivedAt) notFound();
 
-  const { tab: tabParam } = await searchParams;
+  const { tab: tabParam, range: rangeParam, from: fromParam, to: toParam } = await searchParams;
   const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "info";
 
   let content: React.ReactNode;
@@ -103,10 +109,174 @@ export default async function SpecialistProfilePage({
       </Card>
     );
   } else {
+    const rangePreset = rangeParam ?? "month";
+    const range = resolveRange(rangePreset, fromParam, toParam);
+    const statement = await getSpecialistStatement(db, specialist.id, range.fromInstant, range.toExclusive);
+    const rangeHref = (patch: Record<string, string | null>) => {
+      const params = new URLSearchParams({ tab: "statement", range: rangePreset });
+      if (fromParam) params.set("from", fromParam);
+      if (toParam) params.set("to", toParam);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null) params.delete(k);
+        else params.set(k, v);
+      }
+      return `/specialists/${specialist.id}?${params.toString()}`;
+    };
     content = (
-      <Card>
-        <EmptyState title={ar.common.comingSoonTitle} text={ar.common.comingSoonText} />
-      </Card>
+      <div id="print-area" className="flex flex-col gap-6">
+        <div className="print-only hidden items-center justify-between border-b border-line pb-4">
+          <div>
+            <p className="font-bold">{ar.appName}</p>
+            <p className="text-xs text-muted">{ar.statement.title}</p>
+          </div>
+          <div className="text-end text-sm">
+            <p className="font-semibold">{specialist.name}</p>
+            <p className="text-muted" dir="ltr">
+              {range.fromDate.split("-").reverse().join("/")} – {range.toDate.split("-").reverse().join("/")}
+            </p>
+          </div>
+        </div>
+
+        <form method="get" className="no-print flex flex-wrap items-center gap-3">
+          <input type="hidden" name="tab" value="statement" />
+          <div className="inline-flex rounded-lg bg-subtle p-1 border border-line" role="group" aria-label={ar.statement.title}>
+            {(
+              [
+                ["week", ar.finance.rangeWeek],
+                ["month", ar.finance.rangeMonth],
+                ["custom", ar.finance.rangeCustom],
+              ] as const
+            ).map(([key, label]) => (
+              <Link
+                key={key}
+                href={rangeHref({ range: key })}
+                aria-current={rangePreset === key ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-8 px-3 rounded-md text-sm font-medium items-center",
+                  rangePreset === key ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink",
+                )}
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
+          {rangePreset === "custom" ? (
+            <div className="flex items-center gap-2">
+              <Input type="date" dir="ltr" name="from" defaultValue={fromParam ?? range.fromDate} aria-label={ar.statement.date} className="h-10 w-40 text-start" />
+              <span className="text-muted">{ar.specialists.to}</span>
+              <Input type="date" dir="ltr" name="to" defaultValue={toParam ?? range.toDate} aria-label={ar.statement.date} className="h-10 w-40 text-start" />
+              <button type="submit" className="inline-flex items-center h-10 px-4 rounded-lg bg-primary-gradient text-white text-sm font-medium shadow-sm">
+                {ar.common.search}
+              </button>
+            </div>
+          ) : (
+            <span className="text-sm text-muted" dir="ltr">
+              {range.fromDate.split("-").reverse().join("/")} – {range.toDate.split("-").reverse().join("/")}
+            </span>
+          )}
+          <div className="flex-1" />
+          <PrintButton />
+          <CsvExportButton
+            specialistName={specialist.name}
+            rows={statement.sessions.map((r) => ({
+              dateLabel: formatDateCairo(r.session.attendedAt),
+              clientName: r.clientName,
+              serviceName: r.serviceName,
+              finalPrice: parseToPiasters(r.session.snapshotFinalPrice),
+              share: parseToPiasters(r.session.snapshotSpecialistShare),
+            }))}
+          />
+          <RecordPayoutButton specialistId={specialist.id} remainingPiasters={statement.remainingAllTime} />
+        </form>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            [ar.statement.earnedTotal, statement.earned, "text-ink"],
+            [ar.statement.paidTotal, statement.paidInRange, "text-green-700"],
+            [ar.statement.remaining, statement.remainingInRange, "text-accent-700"],
+          ].map(([label, value, cls]) => (
+            <Card key={label as string}>
+              <div className="p-5">
+                <p className="text-sm text-muted">{label}</p>
+                <p className={cn("text-2xl font-bold mt-1", cls as string)}>
+                  <Money piasters={value as number} />
+                </p>
+              </div>
+            </Card>
+          ))}
+        </div>
+        <p className="text-sm text-muted no-print">
+          {ar.statement.remainingAllTime}: <Money piasters={statement.remainingAllTime} className="font-semibold text-ink" />
+        </p>
+
+        <Card className="overflow-hidden">
+          {statement.sessions.length === 0 ? (
+            <EmptyState title={ar.statement.sessionsTableTitle} text={ar.statement.emptySessions} />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-start text-xs font-medium text-muted border-b border-line bg-subtle/60">
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.statement.colDate}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.statement.colClient}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.statement.colService}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.statement.colFinalPrice}</th>
+                    <th scope="col" className="px-4 py-3 font-medium text-start">{ar.statement.colShare}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {statement.sessions.map((r) => (
+                    <tr key={r.session.id} className="border-b border-line">
+                      <td className="px-4 py-3 align-middle">
+                        <span dir="ltr">{formatDateCairo(r.session.attendedAt)}</span>{" "}
+                        <span dir="ltr" className="text-muted">{formatTimeCairo(r.session.attendedAt)}</span>
+                      </td>
+                      <td className="px-4 py-3 align-middle font-medium text-ink">{r.clientName}</td>
+                      <td className="px-4 py-3 align-middle text-muted">{r.serviceName}</td>
+                      <td className="px-4 py-3 align-middle">
+                        <Money piasters={parseToPiasters(r.session.snapshotFinalPrice)} />
+                      </td>
+                      <td className="px-4 py-3 align-middle font-semibold">
+                        <Money piasters={parseToPiasters(r.session.snapshotSpecialistShare)} />
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-subtle font-semibold">
+                    <td className="px-4 py-3" colSpan={3}>
+                      {ar.statement.totalRow} (<span dir="ltr">{statement.sessions.length}</span> {ar.statement.sessionsWord})
+                    </td>
+                    <td className="px-4 py-3">
+                      <Money piasters={statement.sessions.reduce((s, r) => s + parseToPiasters(r.session.snapshotFinalPrice), 0)} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <Money piasters={statement.earned} />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <CardHead title={ar.statement.payoutsTitle} />
+          {statement.payoutsInRange.length === 0 ? (
+            <p className="px-5 pb-5 text-sm text-muted">{ar.statement.noPayouts}</p>
+          ) : (
+            <ul className="px-5 pb-4 text-sm divide-y divide-line">
+              {statement.payoutsInRange.map((p) => (
+                <li key={p.id} className="flex justify-between py-2.5">
+                  <span>
+                    <span dir="ltr">{formatDateCairo(p.paidAt)}</span> ·{" "}
+                    {ar.billing.methods[p.method as keyof typeof ar.billing.methods]}
+                  </span>
+                  <Money piasters={parseToPiasters(p.amount)} className="font-semibold" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     );
   }
 

@@ -44,6 +44,40 @@ export function cairoDateString(date: Date): string {
   return formatInTimeZone(date, CAIRO_TIME_ZONE, "yyyy-MM-dd");
 }
 
+export type DateRange = {
+  fromDate: string; // yyyy-MM-dd (inclusive, Cairo)
+  toDate: string; // yyyy-MM-dd (inclusive, Cairo)
+  fromInstant: Date;
+  toExclusive: Date;
+};
+
+/** Resolve week/month/custom presets to Cairo date ranges. */
+export function resolveRange(
+  preset: string,
+  customFrom?: string,
+  customTo?: string,
+  today: string = todayCairo(),
+): DateRange {
+  let fromDate: string;
+  let toDate: string;
+  if (preset === "week") {
+    fromDate = cairoWeekStartSaturday(cairoLocalToInstant(today, "12:00"));
+    toDate = addDaysToDateString(fromDate, 6);
+  } else if (preset === "custom" && customFrom && customTo && customFrom <= customTo) {
+    fromDate = customFrom;
+    toDate = customTo;
+  } else {
+    fromDate = `${today.slice(0, 7)}-01`;
+    toDate = today;
+  }
+  return {
+    fromDate,
+    toDate,
+    fromInstant: cairoLocalToInstant(fromDate, "00:00"),
+    toExclusive: cairoLocalToInstant(addDaysToDateString(toDate, 1), "00:00"),
+  };
+}
+
 /** Current Cairo calendar date as yyyy-MM-dd. */
 export function todayCairo(now: Date = new Date()): string {
   return formatInTimeZone(now, CAIRO_TIME_ZONE, "yyyy-MM-dd");

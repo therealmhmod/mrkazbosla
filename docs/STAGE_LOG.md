@@ -319,3 +319,36 @@ Bugs found & fixed:
 
 Open items: Realtime refresh signals remain deferred to Stage 7 evaluation;
 assessment print uses the browser print view (Stage 6 print CSS covers statements).
+
+## Stage 6 — Specialist statements, payouts, finance · 2026-12-22
+Built:
+- `specialist_payouts` schema/migration `0009` (amount/method checks, indexes).
+- Statement tab on the specialist profile: week/month/custom Cairo ranges,
+  earned/paid/remaining cards (+ all-time remaining), session table from
+  snapshots, payouts list, record-payout dialog, print area
+  (`#print-area` + print-only header) and CSV export (BOM, formula-injection
+  escaping for `= + - @` cells in `src/lib/csv.ts`).
+- Finance page: today cash by method (refunds netted) + operations table,
+  revenue report (totals, by-specialist center/share bars, by-service table),
+  debts list with WhatsApp reminder links (amount substituted into the
+  template), credits list with statement links.
+- Queries compute everything from session snapshots + payment rows;
+  `recordPayout` action validates, audits, and revalidates statement/finance.
+
+Tests:
+- typecheck PASS, lint PASS.
+- Unit: 48 passed (incl. CSV formula-injection escaping).
+- DB: 23 passed (incl. finance reconciliation: earned = Σ snapshots in range,
+  paid/remaining arithmetic, center+share=final per session, revenue/daily-cash
+  aggregates against the same fixtures).
+- Playwright: 28/28 passed (Stages 0–6 + security). Stage 6: two attendances →
+  statement earned 200 → payout 50 → remaining 150 → CSV download contains the
+  client/service rows; finance today shows the deposit; debtor appears in debts.
+- `npm run build` PASS (Playwright production build).
+
+Bugs found & fixed:
+- Statement-test date helpers referenced a non-existent i18n key (typecheck).
+- Remind-WhatsApp template `{amount}` is substituted before rendering
+  (the shared template renderer only knows the four standard variables).
+
+Open items: Stage 7 dashboard/audit/settings completion + the Realtime decision.

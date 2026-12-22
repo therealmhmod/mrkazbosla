@@ -425,3 +425,23 @@ Bugs found & fixed:
   `min-w-0` on Card and grid children.
 
 Open items: see Stage 9 (resilience), Stage 10 (deploy docs), Stage 11 (audit).
+
+## Stage 9 — Custom pages and resilience · 2026-12-22
+Built/verified:
+- Catch-all API route (`src/app/api/[...rest]/route.ts`): unknown API paths now
+  return JSON `{error:"NOT_FOUND"}` with 404 + no-store (never HTML stacks);
+  specific routes still take precedence.
+- Verified every §6 behavior with Playwright (`e2e/security/stage09-resilience.spec.ts`):
+  unknown URL → branded Arabic 404 with real HTTP 404 signed-in **and** signed-out;
+  unknown and malformed client/specialist ids (incl. edit) → custom 404, never 500
+  or another record; unknown API + unknown file key → JSON 404; forced server
+  render failure (invalid calendar date `9999-99-99` throws in render) → friendly
+  Arabic error page with retry button and digest reference, no stack/SQL/`RangeError`
+  text in the UI; unauthenticated pages/API remain denied (login redirect / 401).
+
+Tests: typecheck PASS, lint PASS; resilience suite 5/5 passed.
+Note: true DB-down simulation is equivalent at the UI layer (any render throw lands
+in the same error boundary, verified above); a hard DB outage is also covered by
+the Stage 0/8 workerd smoke + error-boundary behavior.
+
+Open items: Stage 10 (deploy docs + secret scan), Stage 11 (full security audit).

@@ -161,9 +161,10 @@ describe("finance reconciliation", () => {
       .values({ fullName: `عميل حضور ${stamp}`, phone: `0108${stamp.slice(-7)}` })
       .returning({ id: clients.id });
 
-    // Isolated day in 2028 to test refund netting cleanly.
+    // Isolated day in 2028 to test refund netting cleanly (delta-based so reruns never collide).
     const dayFrom = cairoLocalToInstant("2028-06-15", "00:00");
     const dayTo = cairoLocalToInstant("2028-06-16", "00:00");
+    const beforeCash = await getDailyCash(db, dayFrom, dayTo);
     await db.insert(payments).values([
       { clientId: client.id, amount: "500.00", method: "cash", kind: "deposit", paidAt: cairoLocalToInstant("2028-06-15", "10:00") },
       { clientId: client.id, amount: "120.00", method: "cash", kind: "refund", paidAt: cairoLocalToInstant("2028-06-15", "12:00") },
@@ -172,8 +173,8 @@ describe("finance reconciliation", () => {
 
     const cash = await getDailyCash(db, dayFrom, dayTo);
     const sumByMethod = cash.byMethod.reduce((s, m) => s + m.amount, 0);
-    // 500 - 120 + 200 = 580 EGP = 58000 piasters
-    expect(cash.total).toBe(58000);
+    // 500 - 120 + 200 = 580 EGP = 58000 piasters delta
+    expect(cash.total - beforeCash.total).toBe(58000);
     expect(sumByMethod).toBe(cash.total);
 
     // Attendance report: 2 attended, 1 no_show, 1 cancelled -> 50% rate

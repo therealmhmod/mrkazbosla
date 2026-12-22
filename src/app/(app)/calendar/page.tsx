@@ -1,22 +1,26 @@
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 
-import { AppointmentDrawer, type OfferedService } from "@/components/domain/appointment-drawer";
+import { AppointmentDrawer } from "@/components/domain/appointment-drawer";
 import { AppointmentPanel } from "@/components/domain/appointment-panel";
 import { DayGrid, WeekGrid, type CalendarAppointment } from "@/components/domain/calendar-grid";
 import { Card, PageHead } from "@/components/ui/card";
 import { getDb } from "@/db";
-import { getAppointmentWithNames, listAppointmentsInRange } from "@/db/queries/appointments";
+import {
+  getAppointmentPanelExtras,
+  getAppointmentWithNames,
+  getOfferedServicesBySpecialist,
+  listAppointmentsInRange,
+} from "@/db/queries/appointments";
 import { listClients } from "@/db/queries/clients";
 import { listSpecialists } from "@/db/queries/catalog";
-import { clients as clientsTable, specialistServices, services } from "@/db";
-import { getClientBalanceInfo } from "@/db/queries/billing";
 import {
   addDaysToDateString,
   cairoDateString,
   cairoLocalToInstant,
   cairoWeekStartSaturday,
   formatDateCairo,
+  formatTimeCairo,
   parseIsoDate,
   parseSearchParamList,
   parseSearchParamString,
@@ -25,7 +29,6 @@ import {
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
 import { uuidSchema } from "@/lib/validators/core";
-import { and, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -130,64 +133,22 @@ export default async function CalendarPage({
 
   // Drawer data is only needed when a drawer/panel is open.
   const needsDrawerData = Boolean(params.new || drawerApptId);
-  const [{ rows: clientRows }, offeredRows, drawerAppt] = needsDrawerData
+  const [{ rows: clientRows }, offeredBySpecialist, drawerAppt] = needsDrawerData
     ? await Promise.all([
         listClients(db, { pageSize: 100 }),
-        db
-          .select({
-            specialistId: specialistServices.specialistId,
-            serviceId: services.id,
-            name: services.name,
-            price: services.price,
-            durationMinutes: services.durationMinutes,
-            specialistShare: specialistServices.specialistShare,
-          })
-          .from(specialistServices)
-          .innerJoin(services, eq(specialistServices.serviceId, services.id)),
+        getOfferedServicesBySpecialist(db),
         drawerApptId ? getAppointmentWithNames(db, drawerApptId) : Promise.resolve(null),
       ])
-    : [{ rows: [] }, [], null];
-
-  const offeredBySpecialist: Record<string, OfferedService[]> = {};
-  for (const row of offeredRows) {
-    const list = offeredBySpecialist[row.specialistId] ?? [];
-    list.push({
-      serviceId: row.serviceId,
-      name: row.name,
-      price: row.price,
-      durationMinutes: row.durationMinutes,
-      specialistShare: row.specialistShare,
-    });
-    offeredBySpecialist[row.specialistId] = list;
-  }
+    : [{ rows: [] }, {}, null];
 
   const panelAppt = apptId ? await getAppointmentWithNames(db, apptId) : null;
   const panelExtras = panelAppt
-    ? await (async () => {
-        const [clientRow, shareRow, balanceInfo] = await Promise.all([
-          db
-            .select({ defaultDiscount: clientsTable.defaultDiscount })
-            .from(clientsTable)
-            .where(eq(clientsTable.id, panelAppt.appointment.clientId))
-            .limit(1),
-          db
-            .select({ share: specialistServices.specialistShare })
-            .from(specialistServices)
-            .where(
-              and(
-                eq(specialistServices.specialistId, panelAppt.appointment.specialistId),
-                eq(specialistServices.serviceId, panelAppt.appointment.serviceId),
-              ),
-            )
-            .limit(1),
-          getClientBalanceInfo(db, panelAppt.appointment.clientId),
-        ]);
-        return {
-          defaultDiscountDecimal: clientRow[0]?.defaultDiscount ?? "0",
-          specialistShareDecimal: shareRow[0]?.share ?? "0",
-          balancePiasters: balanceInfo.balance,
-        };
-      })()
+    ? await getAppointmentPanelExtras(
+        db,
+        panelAppt.appointment.clientId,
+        panelAppt.appointment.specialistId,
+        panelAppt.appointment.serviceId,
+      )
     : null;
 
   const rangeLabel =
@@ -214,7 +175,7 @@ export default async function CalendarPage({
         specialistId: drawerAppt.appointment.specialistId,
         serviceId: drawerAppt.appointment.serviceId,
         date: cairoDateString(drawerAppt.appointment.startsAt),
-        time: formatTimeShort(drawerAppt.appointment.startsAt),
+        time: formatTimeCairo(drawerAppt.appointment.startsAt),
         durationMinutes: Math.round(
           (drawerAppt.appointment.endsAt.getTime() - drawerAppt.appointment.startsAt.getTime()) / 60000,
         ),
@@ -327,7 +288,7 @@ export default async function CalendarPage({
             serviceIsAssessment: panelAppt.serviceIsAssessment,
             status: panelAppt.appointment.status,
             dateLabel: formatDateCairo(panelAppt.appointment.startsAt),
-            timeLabel: formatTimeShort(panelAppt.appointment.startsAt),
+            timeLabel: formatTimeCairo(panelAppt.appointment.startsAt),
             notes: panelAppt.appointment.notes,
           }}
           closeHref={closeHref}
@@ -377,14 +338,4 @@ export default async function CalendarPage({
       ) : null}
     </>
   );
-}
-
-function formatTimeShort(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Cairo",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(date);
-  return parts;
 }

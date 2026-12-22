@@ -35,6 +35,7 @@ import { getClientById } from "@/db/queries/clients";
 import { getAllSettings, SETTING_KEYS } from "@/db/queries/settings";
 import {
   formatDateCairo,
+  formatTimeCairo,
   parseOptionalDateRange,
   parseSearchParamList,
   parseSearchParamString,
@@ -129,7 +130,7 @@ export default async function ClientProfilePage({
                   <tr key={appointment.id} className="border-b border-line last:border-0">
                     <td className="px-4 py-3 align-middle"><span dir="ltr">{formatDateCairo(appointment.startsAt)}</span></td>
                     <td className="px-4 py-3 align-middle">
-                      <span dir="ltr">{formatTime(appointment.startsAt)}</span>
+                      <span dir="ltr">{formatTimeCairo(appointment.startsAt)}</span>
                     </td>
                     <td className="px-4 py-3 align-middle">{specialistName}</td>
                     <td className="px-4 py-3 align-middle text-muted">{serviceName}</td>
@@ -328,15 +329,6 @@ export default async function ClientProfilePage({
       {content}
     </>
   );
-}
-
-function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Cairo",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(date);
 }
 
 async function renderTimeline(

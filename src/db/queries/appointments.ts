@@ -2,7 +2,8 @@
 
 import { and, asc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 
-import { appointments, clients, services, specialists, type Db } from "@/db";
+import { appointments, clients, services, specialistServices, specialists, type Db } from "@/db";
+import { getClientBalanceInfo } from "@/db/queries/billing";
 
 export const ACTIVE_STATUSES = ["scheduled", "attended", "no_show"] as const;
 
@@ -128,4 +129,74 @@ export async function findClientConflicts(
       r.appointment.startsAt < end &&
       r.appointment.endsAt > start,
   );
+}
+
+/** All specialist-service offerings grouped by specialistId for booking drawers. */
+export async function getOfferedServicesBySpecialist(db: Db) {
+  const rows = await db
+    .select({
+      specialistId: specialistServices.specialistId,
+      serviceId: services.id,
+      name: services.name,
+      price: services.price,
+      durationMinutes: services.durationMinutes,
+      specialistShare: specialistServices.specialistShare,
+    })
+    .from(specialistServices)
+    .innerJoin(services, eq(specialistServices.serviceId, services.id));
+
+  const map: Record<
+    string,
+    Array<{
+      serviceId: string;
+      name: string;
+      price: string;
+      durationMinutes: number;
+      specialistShare: string;
+    }>
+  > = {};
+  for (const row of rows) {
+    const list = map[row.specialistId] ?? [];
+    list.push({
+      serviceId: row.serviceId,
+      name: row.name,
+      price: row.price,
+      durationMinutes: row.durationMinutes,
+      specialistShare: row.specialistShare,
+    });
+    map[row.specialistId] = list;
+  }
+  return map;
+}
+
+/** Discount, specialist share, and current balance for the appointment details panel. */
+export async function getAppointmentPanelExtras(
+  db: Db,
+  clientId: string,
+  specialistId: string,
+  serviceId: string,
+) {
+  const [clientRow, shareRow, balanceInfo] = await Promise.all([
+    db
+      .select({ defaultDiscount: clients.defaultDiscount })
+      .from(clients)
+      .where(eq(clients.id, clientId))
+      .limit(1),
+    db
+      .select({ share: specialistServices.specialistShare })
+      .from(specialistServices)
+      .where(
+        and(
+          eq(specialistServices.specialistId, specialistId),
+          eq(specialistServices.serviceId, serviceId),
+        ),
+      )
+      .limit(1),
+    getClientBalanceInfo(db, clientId),
+  ]);
+  return {
+    defaultDiscountDecimal: clientRow[0]?.defaultDiscount ?? "0",
+    specialistShareDecimal: shareRow[0]?.share ?? "0",
+    balancePiasters: balanceInfo.balance,
+  };
 }

@@ -6,7 +6,7 @@ Instructions for AI coding agents (OpenCode, Google Antigravity). Read this file
 Internal web app for Bousla Center (psychiatry, behavior modification, family support, marital therapy). Manages clients, appointments, attendance, prepaid balances, payments, fixed-amount specialist/center splits, specialist statements, and weekly follow-ups. UI is Arabic RTL. 1-2 staff users, no roles.
 
 ## Stack
-Next.js (App Router) + TypeScript strict, Tailwind CSS, shadcn/ui, **Cloudflare Workers** via `@opennextjs/cloudflare`, **Neon** Postgres, **Drizzle ORM**, **Cloudflare Hyperdrive** + `postgres` driver, **Better Auth** (Drizzle adapter), **Cloudflare R2** for files, Zod, React Hook Form, TanStack Table, React Flow, date-fns + date-fns-tz, Vitest, Playwright. Source on GitHub, deployed by Cloudflare Workers Builds.
+Next.js (App Router) + TypeScript strict, Tailwind CSS, shadcn/ui, **Cloudflare Workers** via `@opennextjs/cloudflare`, **Neon** Postgres, **Drizzle ORM**, **Cloudflare Hyperdrive** + `postgres` driver, **Managed Neon Auth** (`@neon/auth`, public sign-up disabled), **Cloudflare R2** for files, Zod, React Hook Form, React Flow + `@dagrejs/dagre` (lazy-loaded on timeline Mind Map), date-fns + date-fns-tz, Vitest, Playwright, `@axe-core/playwright`, **npm**.
 
 Do not swap any of these (for example Supabase, Prisma, NextAuth, Vercel, vinext) without asking.
 
@@ -87,20 +87,27 @@ The approved UI lives in `docs/index-v3/`. **Before building any screen, open th
 - Playwright E2E for: login -> create client -> deposit -> book -> attend -> follow-up appears -> specialist statement.
 - A task is not done until typecheck, lint, and relevant tests pass.
 
-## Commands (update after Phase 0)
+## Commands
 ```
-pnpm dev             # next dev
-pnpm typecheck
-pnpm lint
-pnpm test            # vitest
-pnpm test:e2e        # playwright
-pnpm db:generate     # drizzle-kit generate
-pnpm db:migrate      # drizzle-kit migrate (uses DATABASE_URL)
-pnpm db:studio
-pnpm cf-typegen      # wrangler types
-pnpm preview         # opennextjs-cloudflare build && preview
-pnpm deploy          # opennextjs-cloudflare build && deploy (CI normally does this)
-pnpm staff:create    # scripts/create-staff.ts
+npm run dev                  # next dev
+npm run build                # next build
+npm run typecheck            # tsc --noEmit
+npm run lint                 # eslint .
+npm run test                 # vitest unit tests
+npm run test:db              # vitest DB tests on Neon `test` branch
+npm run test:e2e             # playwright against production build
+npm run test:security        # vitest security inventory + playwright security specs
+npm run secret-scan          # scan repo, git history, and built bundles
+npm run db:generate          # drizzle-kit generate
+npm run db:migrate           # apply migrations (refuses production without override)
+npm run db:studio            # drizzle-kit studio
+npm run db:seed              # idempotent Arabic demo seed
+npm run cf-typegen           # wrangler types
+npm run cf:build             # opennextjs-cloudflare build
+npm run preview              # opennextjs-cloudflare build && preview
+npm run deploy               # opennextjs-cloudflare build && deploy
+npm run staff:create         # create Managed Neon Auth staff account (production-guarded)
+npm run staff:reset-password # reset Managed Neon Auth staff password (production-guarded)
 ```
 
 ## Definition of Done

@@ -581,3 +581,20 @@ Tests run/passed:
 - `npm run typecheck`: PASS, `npm run lint`: PASS.
 - `e2e/stage-r5-staff.spec.ts` + `e2e/security/`: PASS.
 - `npm run secret-scan`: PASS (0 findings).
+
+### Stage R6 — Refactoring · 2026-12-22
+What changed:
+- Removed dead code: deleted unused `src/app/(app)/section-stub.tsx`; removed unused `getRecentAttendedClients` & `getOngoingLinkSpecialistNames` from `src/db/queries/dashboard.ts`; removed duplicate `formatTime` / `formatTimeShort` / `formatMoneyText` helpers (now using single `formatTimeCairo` & `formatMoney`).
+- Extracted inline Drizzle queries out of `src/app/(app)/calendar/page.tsx` into `getOfferedServicesBySpecialist` and `getAppointmentPanelExtras` in `src/db/queries/appointments.ts`.
+- Split oversized `src/app/(app)/finance/page.tsx` (597 → ~295 lines) into `src/components/domain/finance/finance-revenue-tab.tsx` and `finance-attendance-tab.tsx`.
+- Added shared `src/lib/arabic.ts` (`normalizeArabic` for `أإآ→ا`, `ى→ي`, `ة→ه`, tashkeel/tatweel strip, Arabic-Indic digits `٠-٩→0-9`) with unit tests (`tests/unit/arabic.test.ts`).
+- Added `scripts/reconcile-check.ts` verifying `client_balances` == `SUM(ledger_entries.amount)`, `snapshot_center_share + snapshot_specialist_share == snapshot_final_price`, and zero duplicate active sessions.
+- Updated `AGENTS.md` to reflect reality (`npm`, Managed Neon Auth, all scripts).
+
+Tests run/passed:
+- `madge --circular src/`: 0 circular dependencies across 127+ files.
+- Strict-type scan (`any`, `@ts-ignore`, `@ts-expect-error`): 0 occurrences in `src/`.
+- `npx tsx scripts/reconcile-check.ts` (dev branch): PASS (0 drift, 0 share mismatches, 0 duplicate active sessions).
+- `npm run typecheck`: PASS, `npm run lint`: PASS.
+- `npm run test` (unit): 53/53 PASS, `npm run test:db` (`test` branch): 26/26 PASS, `vitest --project security`: 6/6 PASS.
+- `npm run build` + `npm run cf:build` + workerd smoke: PASS.

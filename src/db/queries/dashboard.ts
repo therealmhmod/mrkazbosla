@@ -1,13 +1,11 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
 
 import {
   appointments,
-  clientSpecialistLinks,
   clients,
   services,
-  sessions,
   specialistServices,
   specialists,
   type Db,
@@ -113,43 +111,4 @@ export async function getLowBalanceClients(
       balance: parseToPiasters(String(r.balance)),
     }),
   );
-}
-
-/** Latest attended session per client for the dashboard follow-up strip. */
-export async function getRecentAttendedClients(db: Db, limit = 5) {
-  return db
-    .select({
-      clientId: sessions.clientId,
-      clientName: clients.fullName,
-      specialistName: specialists.name,
-      attendedAt: sessions.attendedAt,
-    })
-    .from(sessions)
-    .innerJoin(clients, eq(sessions.clientId, clients.id))
-    .innerJoin(specialists, eq(sessions.specialistId, specialists.id))
-    .orderBy(desc(sessions.attendedAt))
-    .limit(limit);
-}
-
-export async function getOngoingLinkSpecialistNames(
-  db: Db,
-  clientIds: string[],
-): Promise<Map<string, string[]>> {
-  const map = new Map<string, string[]>();
-  if (!clientIds.length) return map;
-  const rows = await db
-    .select({
-      clientId: clientSpecialistLinks.clientId,
-      specialistName: specialists.name,
-    })
-    .from(clientSpecialistLinks)
-    .innerJoin(specialists, eq(clientSpecialistLinks.specialistId, specialists.id))
-    .where(isNull(clientSpecialistLinks.endedAt));
-  for (const row of rows) {
-    if (!clientIds.includes(row.clientId)) continue;
-    const list = map.get(row.clientId) ?? [];
-    list.push(row.specialistName);
-    map.set(row.clientId, list);
-  }
-  return map;
 }

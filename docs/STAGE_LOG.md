@@ -546,3 +546,23 @@ Tests run/passed:
 - Playwright: `stage-r3-gaps`, `stage-r1-audit` (0 axe violations across all 18 routes — even moderate `heading-order` resolved), `stage06-finance`, and all 21 `e2e/security` specs PASS (25/25).
 - Visual check: inspected `e2e/screenshots/stage-r3-attendance-1280.png` and `stage-r3-attendance-390.png` — clean RTL layout, zero clipping/overflow.
 - `npm run build` + `npm run cf:build` + workerd smoke: PASS (4/4). Worker bundle: **7931.35 KiB / gzip: 1662.87 KiB**.
+
+### Stage R4 — Redesign client timeline (المسار) · 2026-12-22
+What changed:
+- Server aggregates-first architecture: added `getClientTimelineAggregates` (SQL counts per lane×month + preview rows only for sparse `<= 3` buckets) and `getClientTimelineEventsPage` (keyset cursor pagination + assessment `fileKey` join) in `src/db/queries/timeline.ts`.
+- Added authenticated lazy-load endpoint `GET /api/clients/[id]/timeline/events` (`export const dynamic = "force-dynamic"`, `requireStaff()` → 401 when signed out).
+- Built modular timeline suite under `src/components/domain/timeline/`:
+  - `timeline-workspace.tsx`: compact summary strip (registration date, attended/no-show/cancelled, assessments, balance, current specialists), 3-view segmented control (`المسارات` default, `الخريطة`, `القائمة`), Stage R2 date presets/inputs/clear/active chip, and interactive icon+shape+color legend filter.
+  - `timeline-swimlanes.tsx`: plain HTML/CSS RTL swimlanes (oldest rightmost, newest leftmost, sticky month ruler, specialist + general lanes, transfer strips labelled `تحويل`, month cluster chips expanding lazily).
+  - `timeline-mindmap.tsx` + `timeline-mindmap-lazy.tsx`: lazy-loaded only when `الخريطة` tab is opened; `@dagrejs/dagre` deterministic RL auto-layout (root → specialists → month clusters → expandable events), memoized custom nodes with `dir="rtl"` declared outside components, `fitView`, `Controls`.
+  - `timeline-list.tsx`: sticky year/month grouped list with cursor-paginated `عرض المزيد`.
+  - `event-marker.tsx` & `event-details-panel.tsx`: distinct icon+shape+color per event type and one consistent keyboard-accessible details panel (side panel desktop, bottom sheet mobile) with links to related records.
+- Updated `e2e/stage05-timeline-assessments.spec.ts` to assert default swimlanes on `?tab=timeline` and `.react-flow` on `?tab=timeline&view=map` (since Stage R4 changed the default view to swimlanes).
+- Removed obsolete `timeline-map.tsx`, `timeline-map-lazy.tsx`, and `timeline-filters.tsx`.
+
+Tests run/passed:
+- `npm run typecheck`: PASS, `npm run lint`: PASS
+- `vitest --project security`: 6/6 PASS (new timeline events API verified guarded)
+- Playwright: `stage-r4-timeline-redesign` (small client, 2-specialist transfer client, 1,500-event heavy client; automated zero-overlap bounding-box checks in swimlanes and mind map; RTL axis order check; details panel + Escape; axe 0 critical/serious), `stage-r2-timeline-dates`, `stage05-timeline-assessments` PASS (4/4).
+- Visual verification: opened and inspected all 8 screenshots (`stage-r4-small-swimlanes-1280`, `transfer-swimlanes/map/list-1280`, `transfer-swimlanes-390`, `heavy-swimlanes/map/list-1280`); spotted and fixed LTR text direction inside React Flow custom nodes (`dir="rtl"`).
+- `npm run build` + `npm run cf:build` + workerd smoke: PASS.

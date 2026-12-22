@@ -8,8 +8,14 @@ import { AddPaymentDialog } from "@/components/domain/add-payment-dialog";
 import { Phone } from "@/components/domain/format";
 import { PaymentsSection } from "@/components/domain/payments-section";
 import { ProfileOverview } from "@/components/domain/profile-overview";
-import { TimelineFilters } from "@/components/domain/timeline-filters";
-import { TimelineMapLazy } from "@/components/domain/timeline-map-lazy";
+import {
+  TIMELINE_FILTER_TYPES,
+  type TimelineLane,
+  type TimelineOverviewPayload,
+  type TimelineTransfer,
+  type TimelineViewMode,
+} from "@/components/domain/timeline/timeline-types";
+import { TimelineWorkspace } from "@/components/domain/timeline/timeline-workspace";
 import { StatusChip } from "@/components/ui/badge";
 import { Card, CardHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,7 +28,8 @@ import {
   getClientAssessments,
   getClientFollowups,
   getClientLinks,
-  getClientTimeline,
+  getClientTimelineAggregates,
+  getClientTimelineEventsPage,
 } from "@/db/queries/timeline";
 import { getClientById } from "@/db/queries/clients";
 import { getAllSettings, SETTING_KEYS } from "@/db/queries/settings";
@@ -34,7 +41,6 @@ import {
   todayCairo,
 } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
-import { formatMoney, parseToPiasters } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { uuidSchema } from "@/lib/validators/core";
@@ -51,29 +57,6 @@ const TABS = [
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
-
-const TIMELINE_TYPES = [
-  "attended",
-  "no_show",
-  "cancelled",
-  "assessment",
-  "payment",
-  "refund",
-  "followup",
-] as const;
-
-const EVENT_DOT: Record<string, string> = {
-  attended: "#15803D",
-  no_show: "#B91C1C",
-  cancelled: "#78716C",
-  scheduled: "#1D4ED8",
-  rescheduled: "#78716C",
-  assessment: "#B45309",
-  payment: "#9A7208",
-  refund: "#B91C1C",
-  followup: "#1D4ED8",
-  registration: "#78716C",
-};
 
 export default async function ClientProfilePage({
   params,
@@ -98,6 +81,13 @@ export default async function ClientProfilePage({
   const sp = await searchParams;
   const tabParam = parseSearchParamString(sp.tab);
   const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "overview";
+
+  // Header actions need balance/settings for the WhatsApp link + payment dialog.
+  const [balanceInfo, allSettings, allSpecialists] = await Promise.all([
+    getClientBalanceInfo(db, client.id),
+    getAllSettings(db),
+    listSpecialists(db),
+  ]);
 
   let content: React.ReactNode = null;
 
@@ -238,15 +228,9 @@ export default async function ClientProfilePage({
       </Card>
     );
   } else if (tab === "timeline") {
-    content = await renderTimeline(db, client, sp);
+    content = await renderTimeline(db, client, sp, balanceInfo.balance);
   }
 
-  // Header actions need balance/settings for the WhatsApp link + payment dialog.
-  const [balanceInfo, allSettings, allSpecialists] = await Promise.all([
-    getClientBalanceInfo(db, client.id),
-    getAllSettings(db),
-    listSpecialists(db),
-  ]);
   const whatsappHref = buildWhatsAppLink(client.whatsappPhone ?? client.phone, allSettings[SETTING_KEYS.whatsappTemplate] ?? "", {
     client_name: client.fullName.split(" ")[0] ?? client.fullName,
     specialist_name: "",
@@ -364,30 +348,125 @@ async function renderTimeline(
     from?: string | string[];
     to?: string | string[];
   },
+  balancePiasters: number,
 ) {
   const selectedTypes = parseSearchParamList(sp.types).filter(
-    (t): t is (typeof TIMELINE_TYPES)[number] =>
-      (TIMELINE_TYPES as readonly string[]).includes(t),
+    (t): t is (typeof TIMELINE_FILTER_TYPES)[number] =>
+      (TIMELINE_FILTER_TYPES as readonly string[]).includes(t),
   );
-  const activeTypes = selectedTypes.length ? selectedTypes : [...TIMELINE_TYPES];
+  const activeTypes = selectedTypes.length ? selectedTypes : [...TIMELINE_FILTER_TYPES];
   const range = parseOptionalDateRange(sp.from, sp.to);
-  const view = parseSearchParamString(sp.view) === "list" ? "list" : "map";
+  const rawView = parseSearchParamString(sp.view);
+  const view: TimelineViewMode =
+    rawView === "map" ? "map" : rawView === "list" ? "list" : "swimlanes";
   const today = todayCairo();
 
-  const [events, links] = await Promise.all([
+  const queryTypes =
+    activeTypes.length === TIMELINE_FILTER_TYPES.length
+      ? [...activeTypes, "registration"]
+      : activeTypes;
+
+  const [agg, links, listPage] = await Promise.all([
     range.invalidRange
-      ? Promise.resolve([])
-      : getClientTimeline(db, client.id, {
+      ? Promise.resolve({
+          summary: { attended: 0, noShow: 0, cancelled: 0, assessments: 0, payments: 0, followups: 0, total: 0 },
+          months: [],
+          buckets: [],
+        })
+      : getClientTimelineAggregates(db, client.id, {
           from: range.from,
           to: range.to,
-          types: activeTypes,
+          types: queryTypes,
         }),
     getClientLinks(db, client.id),
+    view === "list" && !range.invalidRange
+      ? getClientTimelineEventsPage(db, client.id, {
+          from: range.from,
+          to: range.to,
+          types: queryTypes,
+          order: "desc",
+          limit: 50,
+        })
+      : Promise.resolve({ events: [], nextCursor: null }),
   ]);
 
-  const toolbar = (
-    <TimelineFilters
-      clientId={client.id}
+  const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const lanes: TimelineLane[] = links.map((l) => {
+    const laneBuckets = agg.buckets.filter((b) => b.laneKey === l.link.specialistId);
+    const sessionsCount = laneBuckets.reduce((s, b) => s + b.attendedCount, 0);
+    const totalEvents = laneBuckets.reduce((s, b) => s + b.count, 0);
+    const firstDate = laneBuckets.length ? laneBuckets[0]!.firstDay : null;
+    const lastDate = laneBuckets.length ? laneBuckets[laneBuckets.length - 1]!.lastDay : null;
+    const inferredEnded = !l.link.endedAt && lastDate !== null && lastDate < sixtyDaysAgo;
+    return {
+      laneKey: l.link.specialistId,
+      isGeneral: false,
+      specialistId: l.link.specialistId,
+      name: l.specialistName,
+      specialty: l.specialty,
+      color: l.specialistColor,
+      status: l.link.endedAt || inferredEnded ? "ended" : "ongoing",
+      sessionsCount,
+      totalEvents,
+      firstDate,
+      lastDate,
+    };
+  });
+
+  const generalBuckets = agg.buckets.filter((b) => b.laneKey === "general");
+  if (generalBuckets.length > 0) {
+    lanes.push({
+      laneKey: "general",
+      isGeneral: true,
+      specialistId: null,
+      name: ar.timeline.generalLane,
+      specialty: ar.timeline.generalLaneHint,
+      color: "#9A7208",
+      status: "general",
+      sessionsCount: 0,
+      totalEvents: generalBuckets.reduce((s, b) => s + b.count, 0),
+      firstDate: generalBuckets[0]!.firstDay,
+      lastDate: generalBuckets[generalBuckets.length - 1]!.lastDay,
+    });
+  }
+
+  const transfers: TimelineTransfer[] = [];
+  for (let i = 1; i < links.length; i += 1) {
+    const prev = links[i - 1]!;
+    const curr = links[i]!;
+    if (prev.link.endedAt) {
+      transfers.push({
+        fromId: prev.link.specialistId,
+        toId: curr.link.specialistId,
+        fromName: prev.specialistName,
+        toName: curr.specialistName,
+        at: prev.link.endedAt.toISOString(),
+      });
+    }
+  }
+
+  const payload: TimelineOverviewPayload = {
+    clientId: client.id,
+    clientName: client.fullName,
+    summary: {
+      registrationDate: formatDateCairo(client.createdAt),
+      ...agg.summary,
+      currentSpecialists: lanes
+        .filter((l) => !l.isGeneral && l.status === "ongoing")
+        .map((l) => ({ id: l.specialistId!, name: l.name, color: l.color })),
+      balancePiasters,
+    },
+    months: agg.months,
+    lanes,
+    buckets: agg.buckets,
+    transfers,
+    initialListEvents: listPage.events,
+    initialListNextCursor: listPage.nextCursor,
+  };
+
+  return (
+    <TimelineWorkspace
+      data={payload}
       view={view}
       activeTypes={activeTypes}
       from={range.from}
@@ -396,113 +475,4 @@ async function renderTimeline(
       todayCairoDate={today}
     />
   );
-
-  if (view === "list") {
-    const desc = [...events].sort((a, b) => b.eventAt.getTime() - a.eventAt.getTime());
-    const linkBySpecialist = new Map(links.map((l) => [l.link.specialistId, l]));
-    return (
-      <Card className="overflow-hidden">
-        {toolbar}
-        {range.invalidRange ? null : desc.length === 0 ? (
-          <EmptyState title={ar.profile.tabs.timeline} text={ar.timeline.empty} />
-        ) : (
-          <div className="p-6">
-            <ol className="relative flex flex-col gap-1 ps-6 border-s-2 border-line ms-3">
-              {desc.map((e, i) => (
-                <li key={`${e.eventAt.toISOString()}-${i}`} className="relative flex items-center gap-4 py-2.5">
-                  <span
-                    className="absolute -start-[33px] w-4 h-4 rounded-full ring-4 ring-card"
-                    style={{ background: EVENT_DOT[e.eventType] ?? "#78716C" }}
-                    aria-hidden="true"
-                  />
-                  <span className="w-24 shrink-0 text-sm font-semibold text-ink" dir="ltr">
-                    {formatDateCairo(e.eventAt)}
-                  </span>
-                  <span className="flex-1 text-sm text-ink">
-                    {typeLabel(e.eventType)}
-                    {e.label ? <> — {displayLabel(e)}</> : null}
-                  </span>
-                  {e.specialistId && linkBySpecialist.get(e.specialistId) ? (
-                    <span className="text-sm text-muted whitespace-nowrap">
-                      {linkBySpecialist.get(e.specialistId)?.specialistName}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </Card>
-    );
-  }
-
-  // Map branches derived from care links + grouped events.
-  const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 3600 * 1000);
-  const branches = links.map((link) => {
-    const branchEvents = events.filter((e) => e.specialistId === link.link.specialistId);
-    const attended = branchEvents.filter((e) => e.eventType === "attended");
-    const last = branchEvents.length ? branchEvents[branchEvents.length - 1]! : null;
-    const inferredEnded = !link.link.endedAt && last !== null && last.eventAt < sixtyDaysAgo;
-    return {
-      specialistId: link.link.specialistId,
-      name: link.specialistName,
-      specialty: link.specialty,
-      color: link.specialistColor,
-      status: (link.link.endedAt || inferredEnded ? "ended" : "ongoing") as "ongoing" | "ended",
-      sessionsCount: attended.length,
-      firstLabel: branchEvents.length ? shortDate(branchEvents[0]!.eventAt) : "",
-      lastLabel: last ? shortDate(last.eventAt) : "",
-      events: branchEvents.map((e) => ({
-        id: `${e.eventAt.toISOString()}-${e.eventType}`,
-        type: e.eventType,
-        label: displayLabel(e),
-        dateLabel: shortDate(e.eventAt),
-        at: e.eventAt.toISOString(),
-      })),
-    };
-  });
-  const transfers: Array<{ fromId: string; toId: string }> = [];
-  for (let i = 1; i < links.length; i += 1) {
-    const prev = links[i - 1]!;
-    const curr = links[i]!;
-    if (prev.link.endedAt) transfers.push({ fromId: prev.link.specialistId, toId: curr.link.specialistId });
-  }
-
-  return (
-    <Card className="overflow-hidden">
-      {toolbar}
-      {range.invalidRange ? null : (
-        <>
-          <TimelineMapLazy
-            clientName={client.fullName}
-            registeredLabel={formatDateCairo(client.createdAt)}
-            branches={branches}
-            transfers={transfers}
-          />
-          <p className="px-4 py-3 border-t border-line text-xs text-muted">{ar.timeline.legendNote}</p>
-        </>
-      )}
-    </Card>
-  );
-}
-
-function typeLabel(type: string): string {
-  const map = ar.timeline.types as Record<string, string>;
-  return map[type] ?? type;
-}
-
-function displayLabel(e: { eventType: string; label: string; amount: string | null }): string {
-  if ((e.eventType === "payment" || e.eventType === "refund") && e.label in ar.billing.kinds) {
-    const kindLabel = ar.billing.kinds[e.label as keyof typeof ar.billing.kinds];
-    return e.amount ? `${kindLabel} ${formatMoneyText(e.amount)}` : kindLabel;
-  }
-  return e.label;
-}
-
-function formatMoneyText(amount: string): string {
-  return formatMoney(parseToPiasters(amount));
-}
-
-function shortDate(date: Date): string {
-  return formatDateCairo(date).slice(0, 5);
 }

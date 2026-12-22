@@ -24,6 +24,7 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
     "@neon/auth": "^0.9.0",
     "@neon/config": "^1.18.1",
     "@xyflow/react": "^13.1.0",

@@ -68,14 +68,19 @@ test("two specialists render two timeline branches; ending care shows in the pro
       .click();
     await expect(page.getByText("انتهى").first()).toBeVisible();
 
-    // Timeline: map shows both branches; list shows both specialists' sessions.
+    // Timeline: default swimlanes + map show both branches; list shows both specialists' sessions.
     await page.goto(`/clients/${clientId}?tab=timeline`);
+    await expect(page.getByTestId("timeline-swimlanes")).toBeVisible();
+    await expect(page.getByTestId("timeline-swimlanes").getByText(specialistA).first()).toBeVisible();
+    await expect(page.getByTestId("timeline-swimlanes").getByText(specialistB).first()).toBeVisible();
+
+    await page.goto(`/clients/${clientId}?tab=timeline&view=map`);
     await expect(page.locator(".react-flow")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".react-flow p", { hasText: specialistA }).first()).toBeVisible();
     await expect(page.locator(".react-flow p", { hasText: specialistB }).first()).toBeVisible();
 
     await page.goto(`/clients/${clientId}?tab=timeline&view=list`);
-    await expect(page.getByText("حضور").first()).toBeVisible();
+    await expect(page.getByTestId("timeline-list")).toBeVisible();
     await expect(page.locator("span", { hasText: specialistA }).first()).toBeVisible();
     await expect(page.locator("span", { hasText: specialistB }).first()).toBeVisible();
   } finally {

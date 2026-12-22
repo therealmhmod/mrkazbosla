@@ -21,6 +21,23 @@ export const markAttendedSchema = z.object({
   discountOverride: moneyStringSchema.nullable().optional(),
   payNowAmount: moneyStringSchema.default("0"),
   payMethod: paymentMethodSchema.nullable().optional(),
+  assessment: z
+    .object({
+      testName: z.string().trim().min(1).max(200),
+      resultSummary: z.string().trim().max(5000).default(""),
+      reportText: z.string().trim().max(10000).default(""),
+      file: z
+        .object({
+          key: z.string().min(1).max(300),
+          fileName: z.string().min(1).max(200),
+          contentType: z.enum(["application/pdf", "image/jpeg", "image/png"]),
+          size: z.number().int().min(1).max(10 * 1024 * 1024),
+        })
+        .nullable()
+        .optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const appointmentIdSchema = z.object({

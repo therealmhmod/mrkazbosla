@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+﻿import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -52,13 +52,13 @@ test("deposit → attend from balance → ledger/balance → undo restores balan
     const clientId = await clientIdFromList(page, client);
 
     // Deposit 2,200 on the client profile.
-    await page.goto(`/clients/${clientId}`);
-    await page.getByRole("button", { name: /دفعة جديدة/ }).click();
+    await page.goto(`/clients/${clientId}?tab=payments`);
+    await page.getByRole("button", { name: /دفعة جديدة/ }).first().click();
     const payDialog = page.getByRole("dialog", { name: "تسجيل دفعة" });
     await payDialog.locator("#pay-amount").fill("2200");
     await payDialog.getByRole("button", { name: "حفظ الدفعة" }).click();
     await expect(payDialog).toHaveCount(0);
-    await expect(page.getByText("2,200").first()).toBeVisible();
+    await expect(page.locator("p.text-4xl", { hasText: "2,200" })).toBeVisible();
 
     // Book and attend from balance.
     await bookAppointment(page, { date, time: "14:00", client, specialist });
@@ -69,8 +69,8 @@ test("deposit → attend from balance → ledger/balance → undo restores balan
     ).toBeVisible();
 
     // Ledger + balance on the profile.
-    await page.goto(`/clients/${clientId}`);
-    await expect(page.getByText("1,980").first()).toBeVisible();
+    await page.goto(`/clients/${clientId}?tab=payments`);
+    await expect(page.locator("p.text-4xl", { hasText: "1,980" })).toBeVisible();
     await expect(page.getByText("خصم جلسة")).toBeVisible();
 
     mkdirSync(resolve(process.cwd(), "e2e/screenshots"), { recursive: true });
@@ -84,8 +84,8 @@ test("deposit → attend from balance → ledger/balance → undo restores balan
       .getByRole("dialog", { name: "التراجع عن تسجيل الحضور؟" })
       .getByRole("button", { name: "تراجع عن الحضور" })
       .click();
-    await page.goto(`/clients/${clientId}`);
-    await expect(page.getByText("2,200").first()).toBeVisible();
+    await page.goto(`/clients/${clientId}?tab=payments`);
+    await expect(page.locator("p.text-4xl", { hasText: "2,200" })).toBeVisible();
     await expect(page.getByText("تصحيح (عكس قيد)").first()).toBeVisible();
   } finally {
     await context.close();
@@ -102,17 +102,17 @@ test("attend with insufficient balance creates debt; pay-now settles at attendan
     await bookAppointment(page, { date, time: "14:00", client: debtor, specialist });
     await page.goto(`/calendar?view=week&date=${date}`);
     await attendFirstAppointment(page, debtor, "balance");
-    await page.goto(`/clients/${debtorId}`);
-    await expect(page.getByText("-220").first()).toBeVisible();
+    await page.goto(`/clients/${debtorId}?tab=payments`);
+    await expect(page.locator("p.text-4xl", { hasText: "-220" })).toBeVisible();
 
     const payer = await createClient(page, "ز2");
     const payerId = await clientIdFromList(page, payer);
     await bookAppointment(page, { date, time: "15:00", client: payer, specialist });
     await page.goto(`/calendar?view=week&date=${date}`);
     await attendFirstAppointment(page, payer, "now");
-    await page.goto(`/clients/${payerId}`);
+    await page.goto(`/clients/${payerId}?tab=payments`);
     await expect(page.locator("td", { hasText: "دفع جلسة" }).first()).toBeVisible();
-    await expect(page.getByText("0 ج.م").first()).toBeVisible();
+    await expect(page.locator("p.text-4xl", { hasText: "0 ج.م" })).toBeVisible();
   } finally {
     await context.close();
   }

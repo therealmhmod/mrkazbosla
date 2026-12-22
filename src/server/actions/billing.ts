@@ -8,6 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters, piastersToDecimalString } from "@/lib/money";
 import { ActionError, withStaffAction, type ActionResult } from "@/lib/server-action";
+import { insertAssessmentReport } from "@/server/actions/assessments";
 import {
   appointmentIdSchema,
   cancelAppointmentSqlSchema,
@@ -123,6 +124,15 @@ export async function markAttended(
       sessionId = String((rows[0] as { session_id: unknown }).session_id);
     } catch (error) {
       throw mapDbError(error);
+    }
+
+    if (input.assessment) {
+      await insertAssessmentReport(db, sessionId, {
+        testName: input.assessment.testName,
+        resultSummary: input.assessment.resultSummary,
+        reportText: input.assessment.reportText,
+        file: input.assessment.file ?? null,
+      });
     }
 
     const [session] = await db

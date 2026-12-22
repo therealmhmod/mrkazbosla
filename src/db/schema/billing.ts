@@ -6,7 +6,6 @@ import {
   index,
   numeric,
   pgTable,
-  pgView,
   text,
   timestamp,
   unique,
@@ -155,23 +154,9 @@ export const followups = pgTable(
   ],
 );
 
-/** Pre-existing view (custom migration 0005); `.existing()` keeps drizzle-kit from regenerating it. */
-export const clientBalances = pgView(
-  "client_balances",
-  {
-    clientId: uuid("client_id").notNull(),
-    balance: numeric("balance").notNull(),
-  },
-).existing();
-
-export const clientFundBalances = pgView(
-  "client_fund_balances",
-  {
-    clientId: uuid("client_id").notNull(),
-    fundSpecialistId: uuid("fund_specialist_id"),
-    fundBalance: numeric("fund_balance").notNull(),
-  },
-).existing();
+// client_balances / client_fund_balances are database views created by
+// custom migration 0005 (not modeled as pgViews here — drizzle-kit generate
+// misbehaves on .existing() views in this setup; queries use raw SQL).
 
 export type SessionRow = typeof sessions.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;

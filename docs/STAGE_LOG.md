@@ -269,3 +269,53 @@ Bugs found & fixed:
 Open items: settings staff list is informational only (accounts are created in
 Neon, per the Managed Auth decision); the follow-up WhatsApp template defaults
 ship in the seed.
+
+## Stage 5 — Client profile, timeline, assessments · 2026-12-22
+Built:
+- `assessment_reports` schema/migration `0007`; custom `0008` timeline view
+  (`client_timeline_events`: registration, attended sessions, non-attended
+  appointments, assessments, payments/refunds, completed follow-ups).
+- Private file storage (`src/lib/files.ts`): R2 `FILES` binding in the Worker,
+  gitignored local-files fallback for plain Node dev; server-generated keys
+  (`assessments/<uuid>.<ext>`), never user-supplied paths.
+- Upload route `POST /api/files/upload` (staff-only; 10 MB cap; zero-byte and
+  magic-byte validation for PDF/JPG/PNG — declared MIME/extension ignored;
+  HTML-polyglot rejection) and serve route `GET /api/files/[...key]`
+  (staff-only, traversal/null-byte rejection before storage access, DB-bound
+  content type, `nosniff`, private no-store, sanitized filename).
+- Assessment capture in the attendance dialog for `is_assessment` services
+  (test name, result summary, report text, optional file upload first, then the
+  atomic `mark_attended` + report insert in one server action) and a standalone
+  report form in the Tests tab for earlier sessions.
+- Tabbed client profile (overview / timeline / appointments / payments / tests /
+  follow-ups) per index-v3: overview with case summary, guardian, fixed discount,
+  current/past specialists with **إنهاء الرعاية** (end-care action), related clients.
+- Timeline tab: type/date filters, chronological list view, and a lazy-loaded
+  React Flow mind map (root client → specialist branches → dated event nodes,
+  transfer edges labeled تحويل, ongoing inferred-ended after 60 quiet days).
+  Calendar “موعد جديد” from a profile now pre-selects that client.
+
+Tests:
+- typecheck PASS, lint PASS.
+- Unit: 44 passed (incl. file magic-byte detection, polyglot guard, filename sanitization).
+- DB: 22 passed (incl. timeline view unification/ordering; follow-up test now pins
+  `followup_delay_days=1` explicitly because the settings E2E changes it).
+- Playwright: 26/26 passed (Stages 0–5 + security). Stage 5: two-specialist client
+  renders two map branches + list; end-care persists; assessment attendance with a
+  PDF upload shows the report and serves `application/pdf` to staff only.
+- Security: file route 401 unauthenticated, traversal/unknown keys 400/404, `.exe`
+  spoofed as PDF → 415, unauthenticated upload → 401.
+- `npm run build` PASS (Playwright production build).
+
+Bugs found & fixed:
+- drizzle-kit `generate` silently died on `.existing()` pgViews → views now live
+  only in custom SQL (documented in schema), queries use parameterized raw SQL
+  with a cast array literal (values are DB-generated UUIDs).
+- Attending the *first* matching block opened the wrong (already-attended)
+  appointment when a client had two bookings → tests select blocks by time too.
+- Repeated strict-mode locator failures from hidden `<option>`/dialog spans and
+  duplicate header buttons → scoped locators throughout the Stage 3/5 specs.
+- Profile default tab changed to overview → Stage 3 gotos now use `?tab=payments`.
+
+Open items: Realtime refresh signals remain deferred to Stage 7 evaluation;
+assessment print uses the browser print view (Stage 6 print CSS covers statements).

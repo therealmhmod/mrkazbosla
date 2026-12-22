@@ -1,7 +1,15 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { appointments, clients, followups, services, specialistServices, specialists } from "@/db";
+import {
+  appointments,
+  clients,
+  followups,
+  services,
+  settings,
+  specialistServices,
+  specialists,
+} from "@/db";
 import { addDaysToDateString, cairoDateString } from "@/lib/dates";
 
 import { closeTestDb, getTestDb } from "./test-db";
@@ -15,6 +23,11 @@ const stamp = `${Date.now()}`;
 describe("weekly follow-up creation", () => {
   it("creates exactly one follow-up per client per week, due the next day by default", async () => {
     const { db } = getTestDb();
+    // Pin the delay explicitly (the settings E2E journey changes it on this branch).
+    await db
+      .insert(settings)
+      .values({ key: "followup_delay_days", value: "1" })
+      .onConflictDoUpdate({ target: settings.key, set: { value: "1" } });
     const [specialist] = await db
       .insert(specialists)
       .values({ name: `أخصائي متابعة ${stamp}`, active: true })

@@ -29,6 +29,7 @@ type SearchParams = {
   new?: string;
   newDate?: string;
   newTime?: string;
+  client?: string;
 };
 
 function validDate(value: string | undefined): string {
@@ -308,6 +309,7 @@ export default async function CalendarPage({
             specialistColor: panelAppt.specialistColor,
             serviceName: panelAppt.serviceName,
             servicePrice: panelAppt.servicePrice,
+            serviceIsAssessment: panelAppt.serviceIsAssessment,
             status: panelAppt.appointment.status,
             dateLabel: formatDateCairo(panelAppt.appointment.startsAt),
             timeLabel: formatTimeShort(panelAppt.appointment.startsAt),
@@ -331,6 +333,9 @@ export default async function CalendarPage({
           offeredBySpecialist={offeredBySpecialist}
           defaultDate={validDate(params.newDate)}
           defaultTime={params.newTime && /^\d{2}:\d{2}$/.test(params.newTime) ? params.newTime : "10:00"}
+          defaultClientId={
+            params.client && clientRows.some((c) => c.id === params.client) ? params.client : undefined
+          }
         />
       ) : null}
 

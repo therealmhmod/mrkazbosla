@@ -60,12 +60,14 @@ export function AppointmentDrawer({
   initial,
   defaultDate,
   defaultTime,
+  defaultClientId,
 }: {
   mode: "create" | "edit" | "reschedule";
   closeHref: string;
   clients: DrawerClient[];
   specialists: DrawerSpecialist[];
   offeredBySpecialist: Record<string, OfferedService[]>;
+  defaultClientId?: string;
   initial?: {
     id: string;
     clientId: string;
@@ -87,7 +89,9 @@ export function AppointmentDrawer({
   const [recurrence, setRecurrence] = useState(false);
   const [weeks, setWeeks] = useState(4);
 
-  const [clientId, setClientId] = useState(initial?.clientId ?? clients[0]?.id ?? "");
+  const [clientId, setClientId] = useState(
+    initial?.clientId ?? defaultClientId ?? clients[0]?.id ?? "",
+  );
   const [specialistId, setSpecialistId] = useState(initial?.specialistId ?? specialists[0]?.id ?? "");
   const [serviceId, setServiceId] = useState(initial?.serviceId ?? "");
   const [date, setDate] = useState(initial?.date ?? defaultDate ?? "");

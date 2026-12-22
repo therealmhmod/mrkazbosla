@@ -6,7 +6,9 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
+
+import { uploadFile } from "./assessment-form";
 import { ar } from "@/lib/i18n/ar";
 import { formatMoney, parseToPiasters, piastersToDecimalString } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,8 @@ export function AttendanceDialog({
   defaultDiscountDecimal,
   specialistShareDecimal,
   balancePiasters,
+  isAssessmentService = false,
+  serviceName = "",
   onClose,
 }: {
   appointmentId: string;
@@ -27,6 +31,8 @@ export function AttendanceDialog({
   defaultDiscountDecimal: string;
   specialistShareDecimal: string;
   balancePiasters: number;
+  isAssessmentService?: boolean;
+  serviceName?: string;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -36,6 +42,10 @@ export function AttendanceDialog({
   const [mode, setMode] = useState<PayMode>("balance");
   const [payNowAmount, setPayNowAmount] = useState("");
   const [payMethod, setPayMethod] = useState<"cash" | "vodafone_cash" | "instapay">("cash");
+  const [testName, setTestName] = useState(serviceName);
+  const [resultSummary, setResultSummary] = useState("");
+  const [reportText, setReportText] = useState("");
+  const [assessFile, setAssessFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -54,19 +64,27 @@ export function AttendanceDialog({
   function submit() {
     startTransition(async () => {
       setError(null);
-      const effectivePayNow =
-        mode === "now" ? (payNowAmount || piastersToDecimalString(finalPrice)) : "0";
-      const result = await markAttended({
-        appointmentId,
-        discountOverride: discount || "0",
-        payNowAmount: effectivePayNow,
-        payMethod: mode === "now" ? payMethod : null,
-      });
-      if (result.ok) {
-        onClose();
-        router.refresh();
-      } else {
-        setError(result.error);
+      try {
+        const uploaded = isAssessmentService && assessFile ? await uploadFile(assessFile) : null;
+        const effectivePayNow =
+          mode === "now" ? (payNowAmount || piastersToDecimalString(finalPrice)) : "0";
+        const result = await markAttended({
+          appointmentId,
+          discountOverride: discount || "0",
+          payNowAmount: effectivePayNow,
+          payMethod: mode === "now" ? payMethod : null,
+          assessment: isAssessmentService
+            ? { testName: testName.trim() || serviceName, resultSummary, reportText, file: uploaded }
+            : null,
+        });
+        if (result.ok) {
+          onClose();
+          router.refresh();
+        } else {
+          setError(result.error);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : ar.assessments.uploadFailed);
       }
     });
   }
@@ -192,6 +210,29 @@ export function AttendanceDialog({
             `${ar.billing.currentBalance} ${formatMoney(balancePiasters - finalPrice)}`,
           )}
         </fieldset>
+
+        {isAssessmentService ? (
+          <div className="rounded-xl border border-accent/40 bg-accent-50/60 p-4 flex flex-col gap-3">
+            <p className="text-sm font-semibold text-accent-700">{ar.assessments.isAssessmentService}</p>
+            <Field label={ar.assessments.testName} htmlFor="att-assess-name" required>
+              <Input id="att-assess-name" value={testName} onChange={(e) => setTestName(e.target.value)} />
+            </Field>
+            <Field label={ar.assessments.resultSummary} htmlFor="att-assess-summary">
+              <Textarea id="att-assess-summary" rows={3} value={resultSummary} onChange={(e) => setResultSummary(e.target.value)} />
+            </Field>
+            <Field label={ar.assessments.reportText} htmlFor="att-assess-report">
+              <Textarea id="att-assess-report" rows={3} value={reportText} onChange={(e) => setReportText(e.target.value)} />
+            </Field>
+            <Field label={ar.assessments.attachFile} htmlFor="att-assess-file" hint={ar.assessments.fileHint}>
+              <Input
+                id="att-assess-file"
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={(e) => setAssessFile(e.target.files?.[0] ?? null)}
+              />
+            </Field>
+          </div>
+        ) : null}
 
         {error ? (
           <p role="alert" className="text-sm text-red-700">

@@ -28,6 +28,7 @@ export type PanelAppointment = {
   specialistColor: string;
   serviceName: string;
   servicePrice: string;
+  serviceIsAssessment?: boolean;
   status: string;
   dateLabel: string;
   timeLabel: string;
@@ -212,6 +213,8 @@ export function AppointmentPanel({
       {attendOpen ? (
         <AttendanceDialog
           appointmentId={appointment.id}
+          isAssessmentService={Boolean(appointment.serviceIsAssessment)}
+          serviceName={appointment.serviceName}
           priceDecimal={appointment.servicePrice}
           defaultDiscountDecimal={defaultDiscountDecimal}
           specialistShareDecimal={specialistShareDecimal}

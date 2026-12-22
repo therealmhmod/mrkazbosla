@@ -3,3 +3,4 @@
 export * from "./core";
 export * from "./appointments";
 export * from "./billing";
+export * from "./assessments";

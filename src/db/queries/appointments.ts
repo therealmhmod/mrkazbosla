@@ -14,6 +14,7 @@ export type AppointmentWithNames = {
   specialistColor: string;
   serviceName: string;
   servicePrice: string;
+  serviceIsAssessment: boolean;
 };
 
 /** Appointments whose [startsAt, endsAt] intersects [from, to). */
@@ -36,6 +37,7 @@ export async function listAppointmentsInRange(
       specialistColor: specialists.color,
       serviceName: services.name,
       servicePrice: services.price,
+      serviceIsAssessment: services.isAssessment,
     })
     .from(appointments)
     .innerJoin(clients, eq(appointments.clientId, clients.id))
@@ -59,6 +61,7 @@ export async function getAppointmentWithNames(
       specialistColor: specialists.color,
       serviceName: services.name,
       servicePrice: services.price,
+      serviceIsAssessment: services.isAssessment,
     })
     .from(appointments)
     .innerJoin(clients, eq(appointments.clientId, clients.id))
@@ -104,6 +107,7 @@ export async function findClientConflicts(
       specialistColor: specialists.color,
       serviceName: services.name,
       servicePrice: services.price,
+      serviceIsAssessment: services.isAssessment,
     })
     .from(appointments)
     .innerJoin(clients, eq(appointments.clientId, clients.id))

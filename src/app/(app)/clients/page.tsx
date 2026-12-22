@@ -8,8 +8,10 @@ import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/input";
 import { getDb } from "@/db";
+import { getBalancesByClient, getLastVisitByClient } from "@/db/queries/billing";
 import { getOngoingSpecialistsByClient, listClients } from "@/db/queries/clients";
 import { listSpecialists } from "@/db/queries/catalog";
+import { formatDateCairo } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
 
@@ -34,10 +36,11 @@ function buildHref(params: URLSearchParams, page: number): string {
 export default async function ClientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; specialistId?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; specialistId?: string; page?: string; owing?: string }>;
 }) {
   const params = await searchParams;
   const page = Math.max(1, Number(params.page ?? "1") || 1);
+  const owingOnly = params.owing === "1";
   const db = getDb();
 
   const [{ rows, total }, specialists] = await Promise.all([
@@ -45,21 +48,33 @@ export default async function ClientsPage({
       query: params.q,
       status: params.status || undefined,
       specialistId: params.specialistId || undefined,
+      owingOnly,
       page,
       pageSize: 20,
     }),
     listSpecialists(db),
   ]);
 
-  const specialistsByClient = await getOngoingSpecialistsByClient(
-    db,
-    rows.map((r) => r.id),
-  );
+  const [specialistsByClient, balancesByClient, lastVisitByClient] = await Promise.all([
+    getOngoingSpecialistsByClient(
+      db,
+      rows.map((r) => r.id),
+    ),
+    getBalancesByClient(
+      db,
+      rows.map((r) => r.id),
+    ),
+    getLastVisitByClient(
+      db,
+      rows.map((r) => r.id),
+    ),
+  ]);
   const totalPages = Math.max(1, Math.ceil(total / 20));
   const urlParams = new URLSearchParams();
   if (params.q) urlParams.set("q", params.q);
   if (params.status) urlParams.set("status", params.status);
   if (params.specialistId) urlParams.set("specialistId", params.specialistId);
+  if (owingOnly) urlParams.set("owing", "1");
 
   return (
     <>
@@ -117,7 +132,19 @@ export default async function ClientsPage({
           >
             {ar.common.search}
           </button>
-          {params.q || params.status || params.specialistId ? (
+          <Link
+            href={owingOnly ? "/clients" : "/clients?owing=1"}
+            aria-pressed={owingOnly}
+            className={cn(
+              "inline-flex items-center gap-2 h-11 px-4 rounded-lg border text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40",
+              owingOnly
+                ? "border-red-300 bg-red-100 text-red-800"
+                : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
+            )}
+          >
+            {ar.clients.owingOnly}
+          </Link>
+          {params.q || params.status || params.specialistId || owingOnly ? (
             <Link href="/clients" className="text-sm text-primary-700 hover:underline">
               {ar.clients.filterClear}
             </Link>
@@ -140,6 +167,7 @@ export default async function ClientsPage({
                     <th scope="col" className="px-4 py-3 font-medium text-start">{ar.clients.phoneColumn}</th>
                     <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-start">{ar.clients.specialistsColumn}</th>
                     <th scope="col" className="hidden lg:table-cell px-4 py-3 font-medium text-start">{ar.clients.balanceColumn}</th>
+                    <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-start">{ar.clients.lastVisitColumn}</th>
                     <th scope="col" className="px-4 py-3 font-medium text-start">{ar.clients.statusColumn}</th>
                     <th scope="col" className="px-4 py-3 font-medium">
                       <span className="sr-only">{ar.common.actions}</span>
@@ -153,7 +181,7 @@ export default async function ClientsPage({
                     return (
                       <tr key={client.id} className="border-b border-line last:border-0 hover:bg-subtle/60">
                         <td className="px-4 py-3 align-middle">
-                          <Link href={`/clients/${client.id}/edit`} className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                          <Link href={`/clients/${client.id}`} className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                             <Avatar name={client.fullName} />
                             <span className="font-medium text-ink">{client.fullName}</span>
                             {client.isChild ? (
@@ -180,7 +208,22 @@ export default async function ClientsPage({
                           </div>
                         </td>
                         <td className="hidden lg:table-cell px-4 py-3 align-middle font-semibold">
-                          <Money piasters={0} className="text-muted" />
+                          {(() => {
+                            const balance = balancesByClient.get(client.id) ?? 0;
+                            return (
+                              <Money
+                                piasters={balance}
+                                className={balance < 0 ? "text-red-700" : balance > 0 ? "text-green-700" : "text-muted"}
+                              />
+                            );
+                          })()}
+                        </td>
+                        <td className="hidden md:table-cell px-4 py-3 align-middle text-muted">
+                          {lastVisitByClient.get(client.id) ? (
+                            <span dir="ltr">{formatDateCairo(lastVisitByClient.get(client.id) as Date)}</span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-4 py-3 align-middle">
                           <StatusChip
@@ -190,7 +233,7 @@ export default async function ClientsPage({
                         </td>
                         <td className="px-4 py-3 align-middle text-muted">
                           <Link
-                            href={`/clients/${client.id}/edit`}
+                            href={`/clients/${client.id}`}
                             aria-label={client.fullName}
                             className="inline-flex w-10 h-10 items-center justify-center rounded-lg hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                           >

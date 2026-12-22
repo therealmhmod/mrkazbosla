@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { clientSpecialistLinks, clients, specialists, type Db } from "@/db";
 
@@ -10,6 +10,7 @@ export type ClientListFilters = {
   query?: string;
   status?: string;
   specialistId?: string;
+  owingOnly?: boolean;
   includeArchived?: boolean;
   page?: number;
   pageSize?: number;
@@ -21,6 +22,11 @@ export async function listClients(db: Db, filters: ClientListFilters = {}) {
 
   const conditions = [];
   if (!filters.includeArchived) conditions.push(isNull(clients.archivedAt));
+  if (filters.owingOnly) {
+    conditions.push(
+      sql`${clients.id} IN (SELECT client_id FROM client_balances WHERE balance < 0)`,
+    );
+  }
   if (filters.status) conditions.push(eq(clients.status, filters.status));
   const q = filters.query?.trim();
   if (q) {

@@ -9,12 +9,13 @@ import { getDb } from "@/db";
 import { getAppointmentWithNames, listAppointmentsInRange } from "@/db/queries/appointments";
 import { listClients } from "@/db/queries/clients";
 import { listSpecialists } from "@/db/queries/catalog";
-import { specialistServices, services } from "@/db";
+import { clients as clientsTable, specialistServices, services } from "@/db";
+import { getClientBalanceInfo } from "@/db/queries/billing";
 import { addDaysToDateString, cairoDateString, cairoLocalToInstant, cairoWeekStartSaturday, formatDateCairo, todayCairo } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
 import { uuidSchema } from "@/lib/validators/core";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -145,6 +146,33 @@ export default async function CalendarPage({
   }
 
   const panelAppt = apptId ? await getAppointmentWithNames(db, apptId) : null;
+  const panelExtras = panelAppt
+    ? await (async () => {
+        const [clientRow, shareRow, balanceInfo] = await Promise.all([
+          db
+            .select({ defaultDiscount: clientsTable.defaultDiscount })
+            .from(clientsTable)
+            .where(eq(clientsTable.id, panelAppt.appointment.clientId))
+            .limit(1),
+          db
+            .select({ share: specialistServices.specialistShare })
+            .from(specialistServices)
+            .where(
+              and(
+                eq(specialistServices.specialistId, panelAppt.appointment.specialistId),
+                eq(specialistServices.serviceId, panelAppt.appointment.serviceId),
+              ),
+            )
+            .limit(1),
+          getClientBalanceInfo(db, panelAppt.appointment.clientId),
+        ]);
+        return {
+          defaultDiscountDecimal: clientRow[0]?.defaultDiscount ?? "0",
+          specialistShareDecimal: shareRow[0]?.share ?? "0",
+          balancePiasters: balanceInfo.balance,
+        };
+      })()
+    : null;
 
   const rangeLabel =
     view === "week"
@@ -288,6 +316,9 @@ export default async function CalendarPage({
           closeHref={closeHref}
           editHref={buildHref(baseParams, { edit: panelAppt.appointment.id })}
           rescheduleHref={buildHref(baseParams, { reschedule: panelAppt.appointment.id })}
+          defaultDiscountDecimal={panelExtras?.defaultDiscountDecimal ?? "0"}
+          specialistShareDecimal={panelExtras?.specialistShareDecimal ?? "0"}
+          balancePiasters={panelExtras?.balancePiasters ?? 0}
         />
       ) : null}
 

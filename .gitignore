@@ -21,3 +21,4 @@ next-env.d.ts
 local-files/
 e2e/.auth/
 wrangler.local.jsonc
+.tmp-*

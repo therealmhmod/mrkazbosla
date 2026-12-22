@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { services, specialistHours, specialistServices, specialists } from "@/db";
@@ -95,29 +95,41 @@ export async function saveSpecialistServices(
       .limit(1);
     if (!specialist) throw new ActionError(ar.actionErrors.notFound);
 
-    const priceByService = new Map<string, number>();
+    const foundServices = await db
+      .select({ id: services.id, price: services.price })
+      .from(services)
+      .where(
+        inArray(
+          services.id,
+          input.rows.map((r) => r.serviceId),
+        ),
+      );
+    const priceByService = new Map(foundServices.map((s) => [s.id, parseToPiasters(s.price)]));
     for (const row of input.rows) {
-      const [service] = await db
-        .select({ price: services.price })
-        .from(services)
-        .where(eq(services.id, row.serviceId))
-        .limit(1);
-      if (!service) throw new ActionError(ar.actionErrors.notFound);
-      priceByService.set(row.serviceId, parseToPiasters(service.price));
+      if (!priceByService.has(row.serviceId)) throw new ActionError(ar.actionErrors.notFound);
     }
+
+    // Only delete rows that actually exist (most services are unavailable).
+    const existingShares = await db
+      .select({ serviceId: specialistServices.serviceId })
+      .from(specialistServices)
+      .where(eq(specialistServices.specialistId, input.specialistId));
+    const existingServiceIds = new Set(existingShares.map((s) => s.serviceId));
 
     let count = 0;
     await db.transaction(async (tx) => {
       for (const row of input.rows) {
         if (!row.available) {
-          await tx
-            .delete(specialistServices)
-            .where(
-              and(
-                eq(specialistServices.specialistId, input.specialistId),
-                eq(specialistServices.serviceId, row.serviceId),
-              ),
-            );
+          if (existingServiceIds.has(row.serviceId)) {
+            await tx
+              .delete(specialistServices)
+              .where(
+                and(
+                  eq(specialistServices.specialistId, input.specialistId),
+                  eq(specialistServices.serviceId, row.serviceId),
+                ),
+              );
+          }
           continue;
         }
         const share = parseToPiasters(row.specialistShare);

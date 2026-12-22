@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createNeonAuth } from "@neon/auth/next/server";
+import { cookies } from "next/headers";
 
 import { getAuthBaseUrl, getAuthCookieSecret } from "@/lib/env";
 
@@ -19,8 +20,45 @@ export type StaffUser = {
 export function getAuth() {
   return createNeonAuth({
     baseUrl: getAuthBaseUrl(),
-    cookies: { secret: getAuthCookieSecret() },
+    // 1h signed session-data cache (SDK default is 5 min; longer-lived staff
+    // sessions refresh less often). Refresh still happens eventually — see
+    // the RSC fallback in getStaffUser below.
+    cookies: { secret: getAuthCookieSecret(), sessionDataTtl: 3600 },
   });
+}
+
+/**
+ * Fallback session read that never writes cookies: forwards the request
+ * cookies to Managed Auth directly. Used when the SDK's cache refresh tries
+ * to set a cookie inside a Server Component (Next.js forbids that and the
+ * SDK lets it throw, which would otherwise turn into an error page).
+ */
+async function getStaffUserViaUpstream(): Promise<StaffUser | null> {
+  try {
+    const store = await cookies();
+    const header = store
+      .getAll()
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+    if (!header.includes("session_token")) return null;
+    const res = await fetch(`${getAuthBaseUrl()}/get-session`, {
+      headers: { cookie: header },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const body: unknown = await res.json();
+    const user = (
+      body as {
+        user?: { id?: string; email?: string; name?: string | null };
+        data?: { user?: { id?: string; email?: string; name?: string | null } };
+        session?: { user?: { id?: string; email?: string; name?: string | null } };
+      }
+    )?.user ?? (body as { data?: { user?: never } })?.data?.user ?? (body as { session?: { user?: never } })?.session?.user;
+    if (!user?.id || !user.email) return null;
+    return { id: user.id, email: user.email, name: user.name ?? null };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -29,14 +67,22 @@ export function getAuth() {
  * counts as signed out (prevents stale tabs acting as someone else).
  */
 export async function getStaffUser(pageUserId?: string): Promise<StaffUser | null> {
-  const { data, error } = await getAuth().getSession();
-  if (error) {
-    // No message content is logged: it may carry upstream/auth details.
-    console.warn("[auth] getSession failed", error.code);
-    return null;
+  let user: StaffUser | null;
+  try {
+    const { data, error } = await getAuth().getSession();
+    if (error) {
+      // No message content is logged: it may carry upstream/auth details.
+      console.warn("[auth] getSession failed", error.code);
+      return null;
+    }
+    const raw = data?.user ?? null;
+    user = raw ? { id: raw.id, email: raw.email, name: raw.name ?? null } : null;
+  } catch {
+    // e.g. SDK cache-refresh trying to set a cookie inside an RSC render.
+    user = await getStaffUserViaUpstream();
+    if (!user) return null;
   }
-  const user = data?.user ?? null;
   if (!user) return null;
   if (pageUserId !== undefined && user.id !== pageUserId) return null;
-  return { id: user.id, email: user.email, name: user.name ?? null };
+  return user;
 }

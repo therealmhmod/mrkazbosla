@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -292,18 +292,28 @@ export async function cancelAppointment(
   raw: unknown,
 ): Promise<ActionResult<{ id: string }>> {
   return withStaffAction(cancelAppointmentSchema, raw, async (input, { user, db }) => {
-    const [existing] = await db
-      .select({ status: appointments.status })
-      .from(appointments)
-      .where(eq(appointments.id, input.id))
-      .limit(1);
-    if (!existing) throw new ActionError(ar.actionErrors.notFound);
-    const [row] = await db
-      .update(appointments)
-      .set({ status: "cancelled", cancelReason: input.reason || null, updatedAt: new Date() })
-      .where(and(eq(appointments.id, input.id), eq(appointments.status, "scheduled")))
-      .returning({ id: appointments.id });
-    if (!row) throw new ActionError(ar.appointmentErrors.notScheduled);
+    try {
+      await db.execute(
+        sql`SELECT cancel_appointment(${input.id}::uuid, ${input.reason}::text)`,
+      );
+    } catch (error) {
+      let message = "";
+      let current: unknown = error;
+      for (let i = 0; i < 5 && current; i += 1) {
+        const m = (current as { message?: string }).message;
+        if (typeof m === "string" && m.includes("Failed query")) {
+          current = (current as { cause?: unknown }).cause;
+          continue;
+        }
+        if (typeof m === "string") message = m;
+        break;
+      }
+      if (message.includes("not found")) throw new ActionError(ar.actionErrors.notFound);
+      if (message.includes("not scheduled")) {
+        throw new ActionError(ar.appointmentErrors.notScheduled);
+      }
+      throw error;
+    }
 
     await writeAudit(db, user, {
       action: "appointment.cancel",

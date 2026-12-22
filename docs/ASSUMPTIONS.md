@@ -49,6 +49,23 @@
   one-off temporary sign-up enablement on those non-production branches, then
   sign-up disabled again on all three branches).
 
+## Stage 3 decisions
+- Restricted-deposit accounting: ledger entries carry `fund_specialist_id`
+  (NULL = general pool, otherwise the pool restricted to that specialist).
+  `mark_attended` allocates the charge restricted-pool-first (own specialist),
+  then general pool, then remainder as general debt. Funds restricted to
+  *other* specialists are never consumed (verified by DB tests).
+- Undo semantics: `undo_attendance` reverses only the session-charge entries.
+  A pay-now payment taken at the desk stays as received money (refund it
+  separately via a refund payment if needed) — cash already received should
+  not vanish from the balance.
+- Refunds draw from the pool named by the form's restriction field
+  (general pool when “any specialist”); pool balances may go negative on
+  refunds, which staff see in the balance card breakdown.
+- Sessions use a partial unique index (one *active* session per appointment)
+  so re-attendance after undo creates a fresh snapshot row while undone rows
+  remain for audit.
+
 ## Open PRD questions (§10) — defaults used until the owner decides
 1. Discount bearer: center only (A1).
 2. Restricted deposit remainder when specialist leaves: stays restricted;

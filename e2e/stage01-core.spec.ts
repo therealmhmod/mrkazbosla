@@ -105,6 +105,9 @@ test("clients: validation, child with guardian, search, edit, archive then 404 o
     await expect(page.locator("td", { hasText: name }).first()).toBeVisible();
 
     await page.getByRole("link", { name: new RegExp(name) }).first().click();
+    await page.waitForURL(/\/clients\/[0-9a-f-]+$/);
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await page.getByRole("link", { name: "تعديل" }).click();
     await page.waitForURL(/\/clients\/[0-9a-f-]+\/edit$/);
     const editUrl = page.url();
     await expect(page.locator("#client-fullName")).toHaveValue(name);

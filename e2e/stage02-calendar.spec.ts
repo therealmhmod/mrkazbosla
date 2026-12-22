@@ -1,76 +1,15 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { AUTH_FILE } from "./support/auth";
+import { bookingDate, createClient, createSpecialist, selectByText } from "./support/fixtures";
 
 test.use({ storageState: undefined });
 
-const stamp = String(Date.now()).slice(-6);
 const RUN_TIME = "14:00";
-
-function bookingDate(offsetDays = 2): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  while (d.getDay() === 5) d.setDate(d.getDate() + 1); // skip Friday (day off)
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
 
 async function authedPage(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ storageState: AUTH_FILE });
   return { context, page: await context.newPage() };
-}
-
-async function selectByText(page: Page, selector: string, text: string) {
-  const value = await page.locator(selector).evaluate((el, wanted) => {
-    const select = el as unknown as HTMLSelectElement;
-    const option = Array.from(select.options).find((o) => o.textContent?.includes(wanted));
-    return option?.value ?? "";
-  }, text);
-  if (!value) throw new Error(`option not found for ${selector}: ${text}`);
-  await page.locator(selector).selectOption(value);
-}
-
-/** Fresh specialist per test (unique name) so reruns never collide with old bookings. */
-async function createSpecialist(page: Page, label: string): Promise<string> {
-  const name = `أخصائي تقويم ${label} ${stamp}`;
-  await page.goto("/specialists");
-  await page.getByRole("button", { name: "أخصائي جديد" }).click();
-  const dialog = page.getByRole("dialog", { name: "إضافة أخصائي" });
-  await dialog.locator('input[name="name"]').fill(name);
-  await dialog.locator('input[name="specialty"]').fill("تعديل سلوك");
-  await dialog.locator('input[name="phone"]').fill("01012345678");
-  await dialog.getByRole("button", { name: "حفظ" }).click();
-  await page.waitForURL(/\/specialists\/[0-9a-f-]+$/);
-
-  await page.getByRole("link", { name: "الخدمات والأسعار" }).click();
-  const row = page.locator("tr", { hasText: "جلسة تعديل سلوك" }).first();
-  const available = row.getByRole("switch", { name: /متاحة:/ });
-  if ((await available.getAttribute("aria-checked")) !== "true") await available.click();
-  await row.getByLabel(/حصة الأخصائي:/).fill("100");
-  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
-  await expect(page.getByRole("status")).toContainText("تم حفظ البيانات بنجاح");
-
-  await page.getByRole("link", { name: "مواعيد العمل" }).click();
-  for (const day of ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس"]) {
-    const toggle = page.getByRole("switch", { name: day, exact: true });
-    if ((await toggle.getAttribute("aria-checked")) !== "true") await toggle.click();
-  }
-  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
-  await expect(page.getByRole("status")).toContainText("تم حفظ البيانات بنجاح");
-  return name;
-}
-
-async function createClient(page: Page, label: string): Promise<string> {
-  const name = `عميل تقويم ${label} ${stamp}`;
-  const phone = `010${String(10000000 + (Number(stamp) % 89999999)).slice(0, 8)}`;
-  await page.goto("/clients/new");
-  await page.locator("#client-fullName").fill(name);
-  await page.locator("#client-phone").fill(phone);
-  await page.getByRole("button", { name: "حفظ العميل" }).click();
-  await page.waitForURL("**/clients");
-  return name;
 }
 
 test("book, specialist conflict blocks with a working suggestion, then reschedule and cancel from the panel", async ({ browser }) => {

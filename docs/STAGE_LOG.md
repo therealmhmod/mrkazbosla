@@ -179,3 +179,58 @@ Bugs found & fixed:
 
 Open items: attendance/money intentionally absent (Stage 3); the details panel
 shows service price only until balances exist (Stage 3 wires the balance row).
+
+## Stage 3 — Attendance, ledger, payments · 2026-12-22
+Built:
+- Schema/migrations `0004` (sessions with snapshots, payments, append-only-shaped
+  ledger_entries with fund-pool column + identity seq, followups stub) applied to dev.
+- Custom SQL `0005`: append-only trigger (row UPDATE/DELETE **and** TRUNCATE),
+  `client_balances` + `client_fund_balances` views, partial unique index for one
+  active session per appointment. `0006`: PL/pgSQL `mark_attended` (lock appointment,
+  snapshot price/discount/final/share/center, optional pay-now payment, fund-pool
+  allocation restricted-first → general → debt, follow-up upsert for the Cairo
+  Saturday week), `undo_attendance` (reversal entries only), `mark_no_show`,
+  `cancel_appointment`. The Stage-2 cancel action now delegates to the SQL function.
+- Server actions (`recordPayment` transactional payment+ledger, `markAttended`,
+  `undoAttendance`, `markNoShow`) behind `requireStaff` + Zod, SQL errors mapped to
+  Arabic messages (no SQL text leaks), audit rows with amounts only.
+- UI: attendance dialog (fixed discount EGP, derived center share, من الرصيد /
+  دفع الآن / مديونية modes), panel حضر/لم يحضر/تراجع actions, interim client
+  profile with balance card (total + general/restricted pools + approx. sessions),
+  ledger table with running balance, add-payment dialog; clients list now shows
+  real balances, last visit, and the عليهم مديونية filter (all from the views).
+
+Tests:
+- typecheck PASS, lint PASS.
+- Unit: 33 passed.
+- DB (`test` branch): 20 passed — all 12 billing scenarios (normal charge,
+  discount absorbed by center, two specialists' shares, deposit→multiple sessions,
+  restricted deposit untouched by the wrong specialist but consumed by its own,
+  debt, pay-now, no-show/cancel free, undo via reversals, double-attend +
+  **parallel double-attend charges exactly once**, snapshot immutability after
+  price/share changes, ledger UPDATE/DELETE rejected, seeded property test
+  balance==ledger-sum over 30 random ops).
+- Playwright: 20/20 passed (Stages 0–3 + security). Stage 3 journeys: deposit →
+  attend from balance → ledger/balance → undo restores; insufficient-balance debt
+  and pay-now settlement.
+- `npm run build` PASS (Playwright webServer production build).
+
+Bugs found & fixed:
+- `mark_attended` initially backfilled the pay-now ledger row with an UPDATE —
+  blocked by our own append-only trigger; reordered to insert the session first
+  and reference it at ledger insert time.
+- Raw `ANY($1)` array params via drizzle `sql` templates sent the first id as a
+  scalar (“malformed array literal”) → typed existing views (`pgView(...).existing()`)
+  with `inArray`, and `selectDistinctOn` for last-visit.
+- Managed Auth session-cache refresh throws “Cookies can only be modified in a
+  Server Action…” inside RSC after the 5-min cache TTL (hit during long tests) →
+  `getStaffUser` catches and falls back to a read-only upstream `get-session`
+  fetch forwarding request cookies; cache TTL raised to 1h.
+- Matrix save performed one price query + one delete per service row (slow with
+  ~48 accumulated test services) → batched price fetch + delete-only-existing.
+- Test issues: strict-mode locators (multiple identical amounts), reschedule-slot
+  and payer-slot self-collisions, overlapping appointment blocks from earlier runs
+  intercepting clicks (DOM click for panel opening in Stage 3 helper).
+
+Open items: follow-ups page itself is Stage 4 (rows are created correctly here);
+specialist statements/finance are Stage 6 and will read the same snapshots.

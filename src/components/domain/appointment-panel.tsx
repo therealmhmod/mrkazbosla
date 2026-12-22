@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { CalendarClock, CalendarX, Pencil, X } from "lucide-react";
+import { CalendarClock, CalendarX, Check, Pencil, Undo2, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -15,6 +15,9 @@ import { StatusChip } from "@/components/ui/badge";
 import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters } from "@/lib/money";
 import { cancelAppointment } from "@/server/actions/appointments";
+import { markNoShow, undoAttendance } from "@/server/actions/billing";
+
+import { AttendanceDialog } from "./attendance-dialog";
 
 export type PanelAppointment = {
   id: string;
@@ -36,13 +39,23 @@ export function AppointmentPanel({
   closeHref,
   editHref,
   rescheduleHref,
+  defaultDiscountDecimal,
+  specialistShareDecimal,
+  balancePiasters,
 }: {
   appointment: PanelAppointment;
   closeHref: string;
   editHref: string;
   rescheduleHref: string;
+  defaultDiscountDecimal: string;
+  specialistShareDecimal: string;
+  balancePiasters: number;
 }) {
   const router = useRouter();
+  const [attendOpen, setAttendOpen] = useState(false);
+  const [noShowOpen, setNoShowOpen] = useState(false);
+  const [undoOpen, setUndoOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState<string>(ar.calendar.cancelReasons[0] ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +113,7 @@ export function AppointmentPanel({
           <div className="flex items-center gap-3 mb-5">
             <Avatar name={appointment.clientName} className="w-12 h-12 text-sm" />
             <div className="flex-1 min-w-0">
-              <Link href={`/clients/${appointment.clientId}/edit`} className="text-lg font-semibold text-ink hover:text-primary-700">
+              <Link href={`/clients/${appointment.clientId}`} className="text-lg font-semibold text-ink hover:text-primary-700">
                 {appointment.clientName}
               </Link>
               <p className="text-sm text-muted">
@@ -123,7 +136,26 @@ export function AppointmentPanel({
           </dl>
 
           {appointment.status === "scheduled" ? (
-            <div className="grid grid-cols-2 gap-2 mt-5">
+            <>
+              <div className="grid grid-cols-2 gap-2 mt-5">
+                <button
+                  type="button"
+                  onClick={() => setAttendOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg bg-green-50 text-green-700 text-base font-medium hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/40"
+                >
+                  <Check className="w-4 h-4" aria-hidden="true" />
+                  {ar.statusLabels.attended}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNoShowOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg bg-red-50 text-red-700 text-base font-medium hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                >
+                  <UserX className="w-4 h-4" aria-hidden="true" />
+                  {ar.billing.markNoShow}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-5">
               <Link
                 href={rescheduleHref}
                 className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg border border-line bg-card text-base font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
@@ -139,7 +171,24 @@ export function AppointmentPanel({
                 <CalendarX className="w-4 h-4" aria-hidden="true" />
                 {ar.calendar.cancelAppointment}
               </button>
+              </div>
+            </>
+          ) : appointment.status === "attended" ? (
+            <div className="grid grid-cols-2 gap-2 mt-5">
+              <button
+                type="button"
+                onClick={() => setUndoOpen(true)}
+                className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg border border-line bg-card text-base font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <Undo2 className="w-4 h-4" aria-hidden="true" />
+                {ar.billing.undoAttendance}
+              </button>
             </div>
+          ) : null}
+          {actionError ? (
+            <p role="alert" className="text-sm text-red-700 mt-3">
+              {actionError}
+            </p>
           ) : null}
         </div>
 
@@ -152,13 +201,87 @@ export function AppointmentPanel({
             {ar.calendar.edit}
           </Link>
           <Link
-            href={`/clients/${appointment.clientId}/edit`}
+            href={`/clients/${appointment.clientId}`}
             className="inline-flex items-center h-10 px-4 rounded-lg text-sm font-medium text-primary-700 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             {ar.calendar.clientProfile}
           </Link>
         </div>
       </aside>
+
+      {attendOpen ? (
+        <AttendanceDialog
+          appointmentId={appointment.id}
+          priceDecimal={appointment.servicePrice}
+          defaultDiscountDecimal={defaultDiscountDecimal}
+          specialistShareDecimal={specialistShareDecimal}
+          balancePiasters={balancePiasters}
+          onClose={() => setAttendOpen(false)}
+        />
+      ) : null}
+
+      <Dialog
+        open={noShowOpen}
+        onClose={() => setNoShowOpen(false)}
+        title={ar.billing.markNoShow}
+        footer={
+          <>
+            <Button
+              variant="danger"
+              disabled={isPending}
+              onClick={() =>
+                startTransition(async () => {
+                  setActionError(null);
+                  const result = await markNoShow({ appointmentId: appointment.id });
+                  if (result.ok) {
+                    setNoShowOpen(false);
+                    router.refresh();
+                  } else setActionError(result.error);
+                })
+              }
+            >
+              {ar.billing.markNoShow}
+            </Button>
+            <Button variant="ghost" onClick={() => setNoShowOpen(false)}>
+              {ar.common.cancel}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-ink/90">{ar.billing.noShowConfirmText}</p>
+      </Dialog>
+
+      <Dialog
+        open={undoOpen}
+        onClose={() => setUndoOpen(false)}
+        title={ar.billing.undoTitle}
+        footer={
+          <>
+            <Button
+              variant="danger"
+              disabled={isPending}
+              onClick={() =>
+                startTransition(async () => {
+                  setActionError(null);
+                  const result = await undoAttendance({ appointmentId: appointment.id });
+                  if (result.ok) {
+                    setUndoOpen(false);
+                    router.push(closeHref);
+                    router.refresh();
+                  } else setActionError(result.error);
+                })
+              }
+            >
+              {ar.billing.undoAttendance}
+            </Button>
+            <Button variant="ghost" onClick={() => setUndoOpen(false)}>
+              {ar.common.cancel}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-ink/90">{ar.billing.undoConfirmText}</p>
+      </Dialog>
 
       <Dialog
         open={cancelOpen}

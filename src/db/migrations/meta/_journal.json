@@ -29,6 +29,27 @@
       "when": 1797736103720,
       "tag": "0003_appointment_overlap_exclusion",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797745542363,
+      "tag": "0004_smart_charles_xavier",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797745543758,
+      "tag": "0005_ledger_guards_and_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797745545180,
+      "tag": "0006_money_functions",
+      "breakpoints": true
     }
   ]
 }

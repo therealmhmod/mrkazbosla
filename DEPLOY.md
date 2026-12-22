@@ -77,16 +77,30 @@ Do **not** run `npm run db:seed` on production (it inserts demo clients).
 
 ## 4. Create staff accounts (production branch)
 
-Public sign-up is disabled. For each staff member, temporarily enable it,
-sign up once, then disable again:
+Public sign-up is disabled everywhere. Use the guarded `staff:create` script
+(it temporarily enables sign-up, generates a 24-character cryptographically
+random password, creates the user, verifies sign-in, and immediately re-disables
+sign-up):
 
 ```bash
-neon neon-auth config email-password update --branch production --disable-sign-up false
-# Create the account (choose one):
-#   a) POST {NEON_AUTH_BASE_URL}/sign-up/email  {"name":"...","email":"...","password":"..."}
-#   b) or `neon neon-auth user create --branch production --email <email> --name <name>`
-neon neon-auth config email-password update --branch production --disable-sign-up true
-neon neon-auth config email-password get --branch production   # confirm disabled
+# First ensure .env.prod.local exists (from step 1):
+npm run staff:create -- --branch production --i-know-this-is-production --name "Reception 1" --email "reception1@example.com"
+npm run staff:create -- --branch production --i-know-this-is-production --name "Reception 2" --email "reception2@example.com"
+```
+
+Replace the placeholder emails (`reception1@example.com`, `reception2@example.com`)
+with your real staff emails before running on production. To reset a staff password
+later:
+
+```bash
+npm run staff:reset-password -- --branch production --i-know-this-is-production --email "<staff-email>"
+```
+
+Confirm public sign-up remains disabled:
+
+```bash
+neon neon-auth config email-password get --branch production
+# Disable Sign Up: true
 ```
 
 Hand credentials to staff over a secure channel; change them after first login

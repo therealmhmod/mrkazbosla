@@ -18,6 +18,8 @@
     "db:setup": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "secret-scan": "node scripts/secret-scan.mjs",
+    "staff:create": "tsx scripts/create-staff.ts",
+    "staff:reset-password": "tsx scripts/reset-staff-password.ts",
     "cf-typegen": "wrangler types cloudflare-env.d.ts",
     "cf:build": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

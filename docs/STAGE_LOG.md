@@ -566,3 +566,18 @@ Tests run/passed:
 - Playwright: `stage-r4-timeline-redesign` (small client, 2-specialist transfer client, 1,500-event heavy client; automated zero-overlap bounding-box checks in swimlanes and mind map; RTL axis order check; details panel + Escape; axe 0 critical/serious), `stage-r2-timeline-dates`, `stage05-timeline-assessments` PASS (4/4).
 - Visual verification: opened and inspected all 8 screenshots (`stage-r4-small-swimlanes-1280`, `transfer-swimlanes/map/list-1280`, `transfer-swimlanes-390`, `heavy-swimlanes/map/list-1280`); spotted and fixed LTR text direction inside React Flow custom nodes (`dir="rtl"`).
 - `npm run build` + `npm run cf:build` + workerd smoke: PASS.
+
+### Stage R5 — Staff accounts and provisioning scripts · 2026-12-22
+What changed:
+- Added `scripts/create-staff.ts` (`npm run staff:create`) and `scripts/reset-staff-password.ts` (`npm run staff:reset-password`) wrapping Managed Neon Auth (`neon neon-auth` CLI + Auth API).
+  - Generates 24-char cryptographically random unambiguous passwords, refuses `production`/`main` without `--i-know-this-is-production`, temporarily toggles email-password sign-up on the target branch and ALWAYS restores `--disable-sign-up true` in `finally`, verifies sign-in through the Auth API, and prints credentials once.
+- Added `.local/` and `perf-reports/` to `.gitignore`.
+- Provisioned `Reception 1` (`reception1@example.com`) and `Reception 2` (`reception2@example.com`) on Neon branch `dev`; credentials saved ONLY in gitignored `.local/STAFF_CREDENTIALS.txt`.
+- Updated `DEPLOY.md` §4 with exact `npm run staff:create` / `staff:reset-password` commands for production.
+- Added `e2e/stage-r5-staff.spec.ts` using throwaway `test`-branch users (cleaned up after test): tests simultaneous dual-staff sign-in in two browser contexts, generic wrong-password error, deleted-user rejection, and sign-up endpoint rejection.
+
+Tests run/passed:
+- Production guard check: PASS (exit 1 without `--i-know-this-is-production`).
+- `npm run typecheck`: PASS, `npm run lint`: PASS.
+- `e2e/stage-r5-staff.spec.ts` + `e2e/security/`: PASS.
+- `npm run secret-scan`: PASS (0 findings).

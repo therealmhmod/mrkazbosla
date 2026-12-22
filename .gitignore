@@ -23,3 +23,5 @@ e2e/.auth/
 wrangler.local.jsonc
 .tmp-*
 .local-files/
+.local/
+perf-reports/

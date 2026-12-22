@@ -25,29 +25,16 @@ export function getEnvValue(name: string): string | undefined {
   return fromProcess?.trim() ? fromProcess : undefined;
 }
 
-export function getHyperdriveConnectionString(): string | undefined {
-  const hyperdrive = getBindings()?.["HYPERDRIVE"] as { connectionString?: unknown } | undefined;
-  const value = hyperdrive?.connectionString;
-  if (typeof value !== "string") return undefined;
-  // wrangler.jsonc ships a placeholder localConnectionString; never use it
-  // as a real database target (local workerd falls back to DATABASE_URL).
-  if (value.includes("placeholder")) return undefined;
-  return value;
-}
-
-/** Minimal structural view of the R2 FILES binding used by the app. */
-export interface FilesBucket {
-  get(key: string): Promise<R2ObjectBodyLike | null>;
-  put(key: string, value: Uint8Array): Promise<unknown>;
-}
-
-export interface R2ObjectBodyLike {
-  arrayBuffer(): Promise<ArrayBuffer>;
-  httpMetadata?: { contentType?: string };
-  size: number;
-}
-
-export function getFilesBucket(): FilesBucket | null {
-  const bucket = getBindings()?.["FILES"];
-  return (bucket as FilesBucket | undefined) ?? null;
+/** Schedule background cleanup via Cloudflare ctx.waitUntil when in Workers. */
+export function scheduleCleanup(task: Promise<unknown>): void {
+  try {
+    const { ctx } = getCloudflareContext();
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(task.catch(() => {}));
+      return;
+    }
+  } catch {
+    // Outside Workers runtime; let the promise settle cleanly.
+  }
+  void task.catch(() => {});
 }

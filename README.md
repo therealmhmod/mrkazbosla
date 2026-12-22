@@ -6,58 +6,47 @@ prepaid balances and an append-only ledger, fixed-amount specialist/center
 splits, specialist statements/payouts, weekly follow-ups, assessments, and an
 audit log. Arabic RTL UI for 1–2 staff users.
 
-**Stack:** Next.js (App Router, TypeScript strict) on Cloudflare Workers via
-`@opennextjs/cloudflare` · Neon Postgres + Drizzle ORM (`postgres.js`,
-Hyperdrive in production) · Managed Neon Auth (Better Auth) · Cloudflare R2
-(private) for assessment files · Tailwind CSS (index-v3 design tokens) ·
-Zod · React Hook Form · Vitest · Playwright.
+**Stack:** Next.js (App Router, TypeScript strict) on Cloudflare Workers (Free) via
+`@opennextjs/cloudflare` · Neon Postgres + Drizzle ORM (`@neondatabase/serverless`
+WebSocket `Pool`) · Managed Neon Auth (Better Auth) · Neon `assessment_files`
+table (`bytea`, max 5 MB, private) for assessment reports · Tailwind CSS
+(index-v3 design tokens) · Zod · React Hook Form · Vitest · Playwright.
 
 ## Local setup
 
-Prerequisites: Node ≥ 20, npm, Neon CLI (`npm i -g neon@latest`), a Neon
-account. You only ever develop against the `dev` branch and test against the
-`test` branch — **never migrate or test on the default (`production`) branch**
-(the migrate script refuses it unless explicitly overridden).
+Prerequisites: Node ≥ 20.19 (22 recommended, see `.nvmrc`), npm, Neon CLI (`npm i -g neon@latest`), a Neon
+account. **Production has no dev/test branches attached.** Before local development
+or running tests, create fresh `dev` and `test` branches from `production` —
+all test, seed, perf, and migrate scripts refuse to run against `production`/`main`.
 
 ```bash
 npm install
 npx playwright install chromium   # once, for E2E tests
 
-# One-time: sign in and create the long-lived branches from production
+# Create fresh dev & test branches from production
 neon login
-neon checkout dev --create        # applies neon.ts, pulls dev env into .env.local
-neon checkout test --create --no-env-pull
-neon checkout dev                 # stay on dev (.env.local = dev branch)
-
-# Cookie secret for Managed Auth (app-only, >= 32 chars) — append to .env.local
-node -e "const c=require('crypto');require('fs').appendFileSync('.env.local','NEON_AUTH_COOKIE_SECRET='+c.randomBytes(32).toString('base64')+'\n')"
-
-# Test-branch env + TEST_DATABASE_URL (direct connection string)
+neon branches create --name dev
+neon branches create --name test
+neon env pull --branch dev --file .env.local
 neon env pull --branch test --file .env.test.local
-# then append to .env.test.local (value = its DATABASE_URL_UNPOOLED):
-#   TEST_DATABASE_URL=<same value>
 
-# Create a staff login on dev + test (public sign-up is disabled everywhere):
-# temporarily enable sign-up on that branch, sign up via the app/API, disable again.
-neon neon-auth config email-password update --branch dev --disable-sign-up false
-#   → open the app later and register once, OR POST {NEON_AUTH_BASE_URL}/sign-up/email
-neon neon-auth config email-password update --branch dev --disable-sign-up true
-# (repeat with --branch test; store the credentials as STAFF_EMAIL/STAFF_PASSWORD
-#  in the matching gitignored env file for Playwright/workerd smoke tests)
+# Append cookie secret (>= 32 chars) to .env.local and TEST_DATABASE_URL to .env.test.local
+node -e "const c=require('crypto');require('fs').appendFileSync('.env.local','NEON_AUTH_COOKIE_SECRET='+c.randomBytes(32).toString('base64')+'\n')"
+# In .env.test.local, set TEST_DATABASE_URL=<same value as DATABASE_URL_UNPOOLED>
+
+# Create a staff login on dev (requires explicit --email and --name; no defaults)
+npm run staff:create -- --branch dev --name "Staff" --email "staff@your-domain.example"
 
 npm run db:migrate   # applies migrations to the dev branch (DATABASE_URL_UNPOOLED)
-npm run db:seed      # demo Arabic data (idempotent)
+npm run db:seed      # demo Arabic data (idempotent; refuses production)
 npm run dev          # http://localhost:3000
 ```
 
-Local Cloudflare-preview emulation (for `wrangler dev` against the built
-Worker; workerd cannot open raw TCP to Neon, so local Hyperdrive proxies the
-dev DB):
+Local Cloudflare-preview (`workerd` connects directly to Neon over WebSockets using `.dev.vars`):
 
 ```bash
-node scripts/make-local-wrangler.mjs   # writes gitignored wrangler.local.jsonc
 npm run cf:build
-npx wrangler dev --config wrangler.local.jsonc --port 8787
+npx wrangler dev --port 8787
 node scripts/workerd-smoke.mjs http://localhost:8787
 ```
 

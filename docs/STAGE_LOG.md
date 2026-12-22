@@ -572,7 +572,7 @@ What changed:
 - Added `scripts/create-staff.ts` (`npm run staff:create`) and `scripts/reset-staff-password.ts` (`npm run staff:reset-password`) wrapping Managed Neon Auth (`neon neon-auth` CLI + Auth API).
   - Generates 24-char cryptographically random unambiguous passwords, refuses `production`/`main` without `--i-know-this-is-production`, temporarily toggles email-password sign-up on the target branch and ALWAYS restores `--disable-sign-up true` in `finally`, verifies sign-in through the Auth API, and prints credentials once.
 - Added `.local/` and `perf-reports/` to `.gitignore`.
-- Provisioned `Reception 1` (`reception1@example.com`) and `Reception 2` (`reception2@example.com`) on Neon branch `dev`; credentials saved ONLY in gitignored `.local/STAFF_CREDENTIALS.txt`.
+- Provisioned temporary dev test staff accounts during R5 verification (later removed along with the `dev` branch during launch prep).
 - Updated `DEPLOY.md` §4 with exact `npm run staff:create` / `staff:reset-password` commands for production.
 - Added `e2e/stage-r5-staff.spec.ts` using throwaway `test`-branch users (cleaned up after test): tests simultaneous dual-staff sign-in in two browser contexts, generic wrong-password error, deleted-user rejection, and sign-up endpoint rejection.
 
@@ -629,3 +629,13 @@ Final verification (all green):
 - `npm run build` + `npm run cf:build` + workerd smoke: PASS (4/4). Final Worker bundle: **8213.95 KiB uncompressed / 1723.39 KiB (~1.68 MiB) gzipped**.
 - `npm run secret-scan`: PASS (23 local secret values checked across 251 tracked files, git history, and client bundles; 0 findings).
 - `npm audit --omit=dev`: 0 critical, 0 high, 5 moderate (pre-existing dev-tooling transitives documented in `docs/SECURITY.md`).
+
+
+---
+
+## Launch preparation (Workers Free + Neon Free) · 2026-12-23
+What changed:
+- **Removed Cloudflare Hyperdrive & R2:** Worker now connects directly to Neon over WebSockets (`@neondatabase/serverless` `Pool` + `drizzle-orm/neon-serverless`, 1 connection per request closed via `waitUntil`/`finally`), and assessment files are stored privately in Neon Postgres (`assessment_files` table, `bytea`, max 5 MB, migration `0011_assessment_files.sql`). `wrangler.jsonc` has zero placeholder IDs (`ASSETS` + `APP_ENV` only).
+- **Pre-production gate (on `dev`/`test` before branch deletion):** `typecheck` PASS, `lint` PASS, unit 53/53 PASS, DB 26/26 PASS on WebSocket `Pool`, Vitest security 6/6 PASS, Playwright assessments + timeline + full security suite 24/24 PASS, `workerd` smoke 4/4 PASS.
+- **Neon production finalized:** Created snapshot `before-final-clean` (`snap-silent-resonance-bgb4x5z8`), applied all migrations (`0000`–`0011`), verified all 18 public tables have 0 business rows + `settings` has 3 minimal defaults (`db:bootstrap`), created and verified the single admin user (`admin@markezbosla.app`) with public sign-up disabled (`400 EMAIL_PASSWORD_SIGN_UP_DISABLED`) and 0 leftover sessions, disabled unused Realtime, and deleted `perf`, `test`, and `dev` branches.
+- **Repo cleanup & docs:** Hardened production branch guards (`scripts/db-connection.ts`, `scripts/seed.ts`), rewrote `DEPLOY.md` for the 5-step Workers Builds launch flow (including CPU 1102 monitoring), updated `README.md`, `AGENTS.md`, `docs/BLOCKERS.md`, `.gitignore`, `.env.example`, and `.nvmrc` (`22`). Saved production runtime secrets to gitignored `.local/CLOUDFLARE_SECRETS.txt`.

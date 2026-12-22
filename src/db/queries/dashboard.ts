@@ -5,6 +5,7 @@ import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
 import {
   appointments,
   clients,
+  getRows,
   services,
   specialistServices,
   specialists,
@@ -65,7 +66,7 @@ export async function getTodayAppointments(
     shares.map((s) => [`${s.specialistId}|${s.serviceId}`, s.share]),
   );
   const balanceMap = new Map(
-    (balanceRows as unknown as Array<{ client_id: string; balance: unknown }>).map((r) => [
+    getRows<{ client_id: string; balance: unknown }>(balanceRows).map((r) => [
       r.client_id,
       parseToPiasters(String(r.balance)),
     ]),
@@ -105,7 +106,7 @@ export async function getLowBalanceClients(
     ORDER BY cb.balance ASC
     LIMIT ${limit}
   `);
-  return (rows as unknown as Array<{ client_id: string; full_name: string; balance: unknown }>).map(
+  return getRows<{ client_id: string; full_name: string; balance: unknown }>(rows).map(
     (r) => ({
       clientId: r.client_id,
       fullName: r.full_name,

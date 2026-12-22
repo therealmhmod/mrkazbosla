@@ -33,4 +33,4 @@ export function sanitizeDisplayFileName(name: string): string {
   return truncated || fallback;
 }
 
-export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;

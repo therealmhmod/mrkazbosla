@@ -2,7 +2,7 @@ import "server-only";
 
 import type { ZodType } from "zod";
 
-import { getDb, type Db } from "@/db";
+import { createRequestDb, type Db } from "@/db";
 import type { StaffUser } from "@/lib/auth/server";
 import { ar } from "@/lib/i18n/ar";
 
@@ -62,13 +62,16 @@ export async function withStaffAction<TInput, T>(
     };
   }
 
+  const { db, close } = createRequestDb();
   try {
-    const data = await handler(parsed.data, { user, db: getDb() });
+    const data = await handler(parsed.data, { user, db });
     return ok(data);
   } catch (error) {
     if (error instanceof ActionError) return fail(error.message);
     console.error("[action] unexpected failure");
     return fail(ar.actionErrors.generic);
+  } finally {
+    await close();
   }
 }
 

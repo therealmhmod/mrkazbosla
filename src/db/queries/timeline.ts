@@ -9,6 +9,7 @@ import {
   clientSpecialistLinks,
   clients,
   followups,
+  getRows,
   services,
   sessions,
   specialists,
@@ -66,13 +67,13 @@ export async function getClientTimeline(
     WHERE ${whereClause}
     ORDER BY event_at ASC
   `);
-  return (rows as unknown as Array<{
+  return getRows<{
     event_at: string | Date;
     event_type: string;
     specialist_id: string | null;
     label: string;
     amount: string | null;
-  }>).map((r) => ({
+  }>(rows).map((r) => ({
     eventAt: new Date(r.event_at),
     eventType: r.event_type,
     specialistId: r.specialist_id,
@@ -179,7 +180,7 @@ export async function getClientTimelineEventsPage(
     LIMIT ${limit + 1}
   `);
 
-  const raw = rows as unknown as Array<{
+  const raw = getRows<{
     event_at: string | Date;
     event_type: string;
     specialist_id: string | null;
@@ -191,7 +192,7 @@ export async function getClientTimelineEventsPage(
     payment_id: string | null;
     followup_id: string | null;
     file_key: string | null;
-  }>;
+  }>(rows);
 
   const hasMore = raw.length > limit;
   const slice = hasMore ? raw.slice(0, limit) : raw;
@@ -329,7 +330,7 @@ export async function getClientTimelineAggregates(
   ]);
 
   const previewMap = new Map<string, TimelineEventDetail[]>();
-  for (const r of previewRows as unknown as Array<{
+  for (const r of getRows<{
     event_at: string | Date;
     event_type: string;
     specialist_id: string | null;
@@ -343,7 +344,7 @@ export async function getClientTimelineAggregates(
     payment_id: string | null;
     followup_id: string | null;
     file_key: string | null;
-  }>) {
+  }>(previewRows)) {
     const key = `${r.lane_key}|${r.month}`;
     const list = previewMap.get(key) ?? [];
     const iso = new Date(r.event_at).toISOString();
@@ -367,8 +368,7 @@ export async function getClientTimelineAggregates(
 
   const monthSet = new Set<string>();
   const summary = { attended: 0, noShow: 0, cancelled: 0, assessments: 0, payments: 0, followups: 0, total: 0 };
-  const buckets = (
-    bucketRows as unknown as Array<{
+  const buckets = getRows<{
       lane_key: string;
       month: string;
       cnt: number;
@@ -380,8 +380,7 @@ export async function getClientTimelineAggregates(
       followup_cnt: number;
       first_day: string;
       last_day: string;
-    }>
-  ).map((b) => {
+    }>(bucketRows).map((b) => {
     monthSet.add(b.month);
     const count = Number(b.cnt);
     const attendedCount = Number(b.attended_cnt);

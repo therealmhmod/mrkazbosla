@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// Local `next dev` gets Cloudflare bindings (R2/Hyperdrive placeholders)
-// from wrangler.jsonc; production builds are unaffected.
+// Local `next dev` gets Cloudflare bindings from wrangler.jsonc;
+// production builds are unaffected.
 if (isDev) {
   initOpenNextCloudflareForDev();
 }

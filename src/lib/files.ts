@@ -1,58 +1,44 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 
-import { getFilesBucket } from "@/lib/cloudflare";
+import { assessmentFiles, type Db } from "@/db";
 import type { DetectedFile } from "@/lib/file-validation";
 
 /**
- * Private file storage for assessment reports.
- * Production: Cloudflare R2 `FILES` binding (never public).
- * Local Node dev (no binding): gitignored `.local-files/` directory.
+ * Private file storage for assessment reports backed by Neon Postgres
+ * (`assessment_files` table, bytea column isolated from report list queries).
  * Keys are always server-generated (`assessments/<uuid>.<ext>`).
  */
-
-const LOCAL_DIR = ".local-files";
-
-async function localBaseDir(): Promise<string> {
-  const { join } = await import("node:path");
-  return join(process.cwd(), LOCAL_DIR);
-}
-
 export async function putFile(
+  db: Db,
   bytes: Uint8Array,
   detected: DetectedFile,
-): Promise<{ key: string }> {
+  originalName: string,
+): Promise<{ key: string; sha256: string }> {
   const key = `assessments/${randomUUID()}.${detected.ext}`;
-  const bucket = getFilesBucket();
-  if (bucket) {
-    await bucket.put(key, bytes);
-    return { key };
-  }
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  const { dirname, join } = await import("node:path");
-  const base = await localBaseDir();
-  const target = join(base, key);
-  await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, bytes);
-  return { key };
+  const buffer = Buffer.from(bytes);
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
+
+  await db.insert(assessmentFiles).values({
+    fileKey: key,
+    originalName,
+    contentType: detected.contentType,
+    sizeBytes: buffer.length,
+    sha256,
+    data: buffer,
+  });
+
+  return { key, sha256 };
 }
 
-export async function getFileBytes(key: string): Promise<Uint8Array | null> {
-  const bucket = getFilesBucket();
-  if (bucket) {
-    const object = await bucket.get(key);
-    if (!object) return null;
-    return new Uint8Array(await object.arrayBuffer());
-  }
-  try {
-    const { readFile } = await import("node:fs/promises");
-    const { join, resolve } = await import("node:path");
-    const base = resolve(await localBaseDir());
-    const target = resolve(join(base, key));
-    if (!target.startsWith(base)) return null;
-    return new Uint8Array(await readFile(target));
-  } catch {
-    return null;
-  }
+export async function getFileBytes(db: Db, key: string): Promise<Uint8Array | null> {
+  const [row] = await db
+    .select({ data: assessmentFiles.data })
+    .from(assessmentFiles)
+    .where(eq(assessmentFiles.fileKey, key))
+    .limit(1);
+  if (!row) return null;
+  return new Uint8Array(row.data);
 }

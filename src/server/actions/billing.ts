@@ -3,7 +3,7 @@
 import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-import { clients, ledgerEntries, payments, sessions, specialists } from "@/db";
+import { clients, getRows, ledgerEntries, payments, sessions, specialists } from "@/db";
 import { writeAudit } from "@/lib/audit";
 import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters, piastersToDecimalString } from "@/lib/money";
@@ -83,10 +83,11 @@ export async function recordPayment(
       });
     });
 
-    const [balanceRow] = await db.execute(
+    const balanceRes = await db.execute(
       sql`SELECT balance FROM client_balances WHERE client_id = ${input.clientId}`,
     );
-    const balanceAfter = parseToPiasters(String((balanceRow as { balance: unknown }).balance));
+    const balanceRow = getRows<{ balance: unknown }>(balanceRes)[0];
+    const balanceAfter = parseToPiasters(String(balanceRow?.balance ?? "0"));
 
     await writeAudit(db, user, {
       action: "payment.record",
@@ -118,10 +119,11 @@ export async function markAttended(
 
     let sessionId: string;
     try {
-      const rows = await db.execute(
+      const res = await db.execute(
         sql`SELECT mark_attended(${input.appointmentId}::uuid, ${discountDecimal}::numeric, ${piastersToDecimalString(payNow)}::numeric, ${input.payMethod ?? null}::text) AS session_id`,
       );
-      sessionId = String((rows[0] as { session_id: unknown }).session_id);
+      const rows = getRows<{ session_id: unknown }>(res);
+      sessionId = String(rows[0]!.session_id);
     } catch (error) {
       throw mapDbError(error);
     }

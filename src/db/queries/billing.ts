@@ -2,7 +2,7 @@
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import { appointments, ledgerEntries, payments, sessions, type Db } from "@/db";
+import { appointments, getRows, ledgerEntries, payments, sessions, type Db } from "@/db";
 import { parseToPiasters, type Piasters } from "@/lib/money";
 
 export type ClientBalanceInfo = {
@@ -17,22 +17,19 @@ function toPiasters(value: string | number): Piasters {
 
 /** Balance + fund pools from the views (fund pools partition the balance). */
 export async function getClientBalanceInfo(db: Db, clientId: string): Promise<ClientBalanceInfo> {
-  const balanceRows = await db.execute(
-    sql`SELECT balance FROM client_balances WHERE client_id = ${clientId}`,
-  );
-  const balance = balanceRows.length
-    ? toPiasters(String((balanceRows[0] as { balance: unknown }).balance))
-    : 0;
+  const [balanceRes, fundRes] = await Promise.all([
+    db.execute(sql`SELECT balance FROM client_balances WHERE client_id = ${clientId}`),
+    db.execute(
+      sql`SELECT fund_specialist_id, fund_balance FROM client_fund_balances WHERE client_id = ${clientId}`,
+    ),
+  ]);
+  const balanceRows = getRows<{ balance: unknown }>(balanceRes);
+  const balance = balanceRows.length ? toPiasters(String(balanceRows[0]!.balance)) : 0;
 
-  const fundRows = await db.execute(
-    sql`SELECT fund_specialist_id, fund_balance FROM client_fund_balances WHERE client_id = ${clientId}`,
-  );
+  const fundRows = getRows<{ fund_specialist_id: string | null; fund_balance: unknown }>(fundRes);
   let generalPool = 0;
   const restrictedPools: ClientBalanceInfo["restrictedPools"] = [];
-  for (const row of fundRows as unknown as Array<{
-    fund_specialist_id: string | null;
-    fund_balance: unknown;
-  }>) {
+  for (const row of fundRows) {
     const amount = toPiasters(String(row.fund_balance));
     if (row.fund_specialist_id === null) generalPool = amount;
     else restrictedPools.push({ specialistId: row.fund_specialist_id, amount });
@@ -46,13 +43,11 @@ export async function getBalancesByClient(
 ): Promise<Map<string, Piasters>> {
   const map = new Map<string, Piasters>();
   if (!clientIds.length) return map;
-  // Parameterized array literal cast — drizzle raw templates don't expand
-  // JS arrays for ANY() correctly with postgres.js. Ids come from DB rows.
   const literal = `{${clientIds.join(",")}}`;
-  const rows = await db.execute(
+  const res = await db.execute(
     sql`SELECT client_id, balance FROM client_balances WHERE client_id = ANY(${literal}::uuid[])`,
   );
-  for (const row of rows as unknown as Array<{ client_id: string; balance: unknown }>) {
+  for (const row of getRows<{ client_id: string; balance: unknown }>(res)) {
     map.set(row.client_id, toPiasters(String(row.balance)));
   }
   return map;

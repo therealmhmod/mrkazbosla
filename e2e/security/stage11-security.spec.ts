@@ -126,7 +126,7 @@ test("upload rejects zero-byte and oversized files (F13)", async ({ browser }) =
   });
   expect(empty.status()).toBe(400);
 
-  const big = Buffer.alloc(10 * 1024 * 1024 + 1, 0x41);
+  const big = Buffer.alloc(5 * 1024 * 1024 + 1, 0x41);
   Buffer.from("%PDF-1.4 ").copy(big, 0);
   const oversized = await page.request.post("/api/files/upload", {
     multipart: {

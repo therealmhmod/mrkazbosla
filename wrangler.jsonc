@@ -1,7 +1,8 @@
 {
-  // Bousla Center — Cloudflare Worker (OpenNext). Placeholder IDs only:
-  // replace HYPERDRIVE id and R2 bucket_name before first deploy (see DEPLOY.md).
-  // Secrets never live here; use `wrangler secret put` / .dev.vars locally.
+  // Bousla Center — Cloudflare Worker (OpenNext) for Workers Free plan.
+  // Self-sufficient: no Hyperdrive, R2, or KV bindings required.
+  // Runtime secrets (DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET)
+  // are set in Cloudflare Dashboard (or .dev.vars locally).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bousla-center",
   "main": ".open-next/worker.js",
@@ -12,22 +13,7 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
-      "localConnectionString": "postgresql://placeholder:placeholder@localhost:5432/placeholder"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "FILES",
-      "bucket_name": "bousla-files"
-    }
-  ],
   "vars": {
-    // Non-secret configuration only. Secrets (NEON_AUTH_COOKIE_SECRET,
-    // DATABASE_URL fallback) are set via wrangler secret put / .dev.vars.
     "APP_ENV": "production"
   }
 }

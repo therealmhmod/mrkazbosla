@@ -5,6 +5,7 @@ import {
   appointments,
   assessmentReports,
   clients,
+  getRows,
   payments,
   services,
   sessions,
@@ -60,10 +61,10 @@ describe("client_timeline_events view", () => {
         status: "scheduled",
       })
       .returning({ id: appointments.id });
-    const rows = await db.execute(
+    const res = await db.execute(
       sql`SELECT mark_attended(${appt.id}::uuid) AS session_id`,
     );
-    const sessionId = String((rows[0] as { session_id: unknown }).session_id);
+    const sessionId = String(getRows<{ session_id: unknown }>(res)[0]!.session_id);
     await db.insert(assessmentReports).values({
       sessionId,
       clientId: client.id,

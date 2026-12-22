@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { assessmentReports, getDb } from "@/db";
+import { assessmentReports, createRequestDb } from "@/db";
 import { getFileBytes } from "@/lib/files";
 import { requireStaff } from "@/lib/require-staff";
 
@@ -14,9 +14,9 @@ function jsonError(error: string, status: number): Response {
 }
 
 /**
- * Serve a private assessment file. Authenticated staff only; the key must
- * belong to an assessment report row. Path traversal, encoded traversal and
- * null bytes are rejected before any storage access.
+ * Serve a private assessment file from Neon `assessment_files`. Authenticated
+ * staff only; the key must belong to an assessment report row. Path traversal,
+ * encoded traversal, and null bytes are rejected before any database access.
  */
 export async function GET(
   _request: Request,
@@ -36,30 +36,34 @@ export async function GET(
     return jsonError("INVALID_KEY", 400);
   }
 
-  const db = getDb();
-  const [report] = await db
-    .select({
-      fileName: assessmentReports.fileName,
-      fileContentType: assessmentReports.fileContentType,
-    })
-    .from(assessmentReports)
-    .where(eq(assessmentReports.fileKey, key))
-    .limit(1);
-  if (!report) return jsonError("NOT_FOUND", 404);
+  const { db, close } = createRequestDb();
+  try {
+    const [report] = await db
+      .select({
+        fileName: assessmentReports.fileName,
+        fileContentType: assessmentReports.fileContentType,
+      })
+      .from(assessmentReports)
+      .where(eq(assessmentReports.fileKey, key))
+      .limit(1);
+    if (!report) return jsonError("NOT_FOUND", 404);
 
-  const bytes = await getFileBytes(key);
-  if (!bytes) return jsonError("NOT_FOUND", 404);
+    const bytes = await getFileBytes(db, key);
+    if (!bytes) return jsonError("NOT_FOUND", 404);
 
-  const safeName = (report.fileName ?? "report").replace(/[\r\n"]/g, "");
-  const contentType = report.fileContentType ?? "application/octet-stream";
-  return new Response(bytes as BodyInit, {
-    headers: {
-      "Content-Type": contentType,
-      "Content-Disposition":
-        `inline; filename="${safeName.replace(/[^\x20-\x7e]/g, "_")}"` +
-        `; filename*=UTF-8''${encodeURIComponent(safeName)}`,
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
-    },
-  });
+    const safeName = (report.fileName ?? "report").replace(/[\r\n"]/g, "");
+    const contentType = report.fileContentType ?? "application/octet-stream";
+    return new Response(bytes as BodyInit, {
+      headers: {
+        "Content-Type": contentType,
+        "Content-Disposition":
+          `inline; filename="${safeName.replace(/[^\x20-\x7e]/g, "_")}"` +
+          `; filename*=UTF-8''${encodeURIComponent(safeName)}`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  } finally {
+    await close();
+  }
 }

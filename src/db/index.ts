@@ -1,32 +1,55 @@
 import "server-only";
 
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { Pool } from "@neondatabase/serverless";
+import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
+import { cache } from "react";
 
-import { getHyperdriveConnectionString } from "@/lib/cloudflare";
 import { getDatabaseUrl } from "@/lib/env";
 
 import * as schema from "./schema";
 
 export * from "./schema";
 
-export type Db = PostgresJsDatabase<typeof schema>;
+export type Db = NeonDatabase<typeof schema>;
+
+/** Normalize raw db.execute() results across neon-serverless ({ rows }) and array drivers. */
+export function getRows<T = Record<string, unknown>>(result: unknown): T[] {
+  if (Array.isArray(result)) return result as T[];
+  if (result && typeof result === "object" && "rows" in result) {
+    const rows = (result as { rows?: unknown }).rows;
+    if (Array.isArray(rows)) return rows as T[];
+  }
+  return [];
+}
 
 /**
- * A fresh Drizzle client for the current request — never a module-level
- * global (Workers isolates must not capture env/bindings).
- * In the Worker this goes through the HYPERDRIVE binding; locally and in
- * tooling it uses DATABASE_URL (pooled). Placeholder local Hyperdrive
- * strings from wrangler.jsonc are ignored in favour of DATABASE_URL.
+ * Create a fresh per-request Neon WebSocket Pool + Drizzle instance with an
+ * explicit close() callback (used by server actions and route handlers).
+ * Uses ONE WebSocket connection (1 subrequest on Cloudflare Workers Free) and
+ * supports full interactive transactions + PL/pgSQL functions.
  */
-export function getDb(): Db {
-  const connectionString = getHyperdriveConnectionString() ?? getDatabaseUrl();
-  const client = postgres(connectionString, {
+export function createRequestDb(): { db: Db; close: () => Promise<void> } {
+  const pool = new Pool({
+    connectionString: getDatabaseUrl(),
     max: 1,
-    idle_timeout: 5,
-    // PgBouncer (Neon pooling) runs in transaction mode: prepared
-    // statements would break across pooled backends.
-    prepare: false,
+    idleTimeoutMillis: 1000,
   });
-  return drizzle(client, { schema });
+  const db = drizzle(pool, { schema });
+  return {
+    db,
+    close: async () => {
+      await pool.end().catch(() => {});
+    },
+  };
+}
+
+/**
+ * Per-request memoized Drizzle client for Server Components (via React cache()).
+ * Never a module-level global: every request creates its own isolated Pool over
+ * a single WebSocket connection.
+ */
+const getCachedRequestDb = cache(() => createRequestDb().db);
+
+export function getDb(): Db {
+  return getCachedRequestDb();
 }

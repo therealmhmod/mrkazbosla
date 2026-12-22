@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { getRows } from "@/db";
+
 import { closeTestDb, getTestDb } from "./test-db";
 
 afterAll(async () => {
@@ -17,11 +19,11 @@ afterAll(async () => {
 describe("index usage for hot queries", () => {
   it("plans use the intended indexes (checked via EXPLAIN in one transaction)", async () => {
     const { db } = getTestDb();
-    const client = await db.execute(sql`SELECT id FROM clients LIMIT 1`);
-    const clientId = String((client[0] as { id: unknown }).id);
+    const clientRes = await db.execute(sql`SELECT id FROM clients LIMIT 1`);
+    const clientId = String(getRows<{ id: unknown }>(clientRes)[0]!.id);
 
     const text = (rows: unknown) =>
-      (rows as unknown as Array<{ "QUERY PLAN": string }>).map((r) => r["QUERY PLAN"]).join("\n");
+      getRows<{ "QUERY PLAN": string }>(rows).map((r) => r["QUERY PLAN"]).join("\n");
 
     const [namePlan, apptPlan, ledgerPlan, followPlan] = await db.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL enable_seqscan = off`);

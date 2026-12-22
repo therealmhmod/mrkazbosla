@@ -6,7 +6,7 @@ Instructions for AI coding agents (OpenCode, Google Antigravity). Read this file
 Internal web app for Bousla Center (psychiatry, behavior modification, family support, marital therapy). Manages clients, appointments, attendance, prepaid balances, payments, fixed-amount specialist/center splits, specialist statements, and weekly follow-ups. UI is Arabic RTL. 1-2 staff users, no roles.
 
 ## Stack
-Next.js (App Router) + TypeScript strict, Tailwind CSS, shadcn/ui, **Cloudflare Workers** via `@opennextjs/cloudflare`, **Neon** Postgres, **Drizzle ORM**, **Cloudflare Hyperdrive** + `postgres` driver, **Managed Neon Auth** (`@neon/auth`, public sign-up disabled), **Cloudflare R2** for files, Zod, React Hook Form, React Flow + `@dagrejs/dagre` (lazy-loaded on timeline Mind Map), date-fns + date-fns-tz, Vitest, Playwright, `@axe-core/playwright`, **npm**.
+Next.js (App Router) + TypeScript strict, Tailwind CSS, shadcn/ui, **Cloudflare Workers** (Free plan) via `@opennextjs/cloudflare`, **Neon** Postgres, **Drizzle ORM** (`drizzle-orm/neon-serverless` + `@neondatabase/serverless` WebSocket `Pool`), **Managed Neon Auth** (`@neon/auth`, public sign-up disabled), **Neon Postgres `assessment_files`** (`bytea`, max 5 MB, private) for uploaded assessment reports, Zod, React Hook Form, React Flow + `@dagrejs/dagre` (lazy-loaded on timeline Mind Map), date-fns + date-fns-tz, Vitest, Playwright, `@axe-core/playwright`, **npm**.
 
 Do not swap any of these (for example Supabase, Prisma, NextAuth, Vercel, vinext) without asking.
 
@@ -34,12 +34,13 @@ The approved UI lives in `docs/index-v3/`. **Before building any screen, open th
 ## Cloudflare Workers Rules
 - No filesystem at runtime, no long-lived connections, no module-level singletons that capture `env`.
 - Get bindings and secrets with `getCloudflareContext()`. Create the **DB client and Better Auth instance per request** (`getDb()`, `getAuth()` helpers).
-- Database in the Worker goes through the `HYPERDRIVE` binding. Local dev, drizzle-kit, scripts and tests use `DATABASE_URL`.
+- Database in the Worker connects directly to Neon over WebSockets (`@neondatabase/serverless` `Pool` + `drizzle-orm/neon-serverless`, 1 connection per request closed via `waitUntil`/`finally`) using the `DATABASE_URL` secret. No Hyperdrive binding is used.
 - Middleware: edge-compatible only. Use it for a cheap session-cookie presence check and redirect. Do **not** use Node-runtime middleware/proxy. Real session validation happens in the `(app)` layout, server actions, and route handlers via `requireStaff()`.
 - Pin the Next.js version to what `@opennextjs/cloudflare` supports. Check its docs before upgrading Next.js.
-- Config files: `wrangler.jsonc`, `open-next.config.ts`. Keep `nodejs_compat`. Regenerate binding types with `pnpm cf-typegen` after changing bindings.
-- Uploads and assessment files go to **R2** (binding `FILES`). Never public. Serve only via an authenticated route handler.
-- Secrets: `wrangler secret put` or Cloudflare dashboard. Never in `wrangler.jsonc`.
+- Config files: `wrangler.jsonc`, `open-next.config.ts`. Keep `nodejs_compat`. Regenerate binding types with `npm run cf-typegen` after changing bindings.
+- Uploads and assessment files go to **Neon Postgres** (`assessment_files` table, `bytea`, max 5 MB, magic-byte validated). Never public. Serve only via an authenticated route handler (`/api/files/[...key]`). No R2 bucket is used.
+- Secrets: Cloudflare Dashboard → Variables and Secrets (type: Secret). Never in `wrangler.jsonc`.
+- **Neon branches & production guard:** Production runs with only the default `production` branch (no `dev`/`test`/`perf` branches attached). All test, seed, perf, and migrate scripts refuse to run against `production`/`main` (`ALLOW_PRODUCTION_MIGRATE=1` only unlocks migrations, never seeds or tests). Before future local development, create fresh branches first: `neon branches create --name dev` and `neon branches create --name test`.
 
 ## Authentication and Authorization
 - Better Auth, email + password, **public signup disabled**. Staff accounts are created by `scripts/create-staff.ts`. Verify the signup endpoint is rejected.

@@ -2,6 +2,9 @@
   "name": "bousla-center",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -14,6 +17,7 @@
     "test:security": "vitest run --project security && playwright test e2e/security",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:bootstrap": "tsx scripts/bootstrap-defaults.ts",
     "db:studio": "drizzle-kit studio",
     "db:setup": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
@@ -36,6 +40,7 @@
     "@dagrejs/dagre": "^3.1.5",
     "@neon/auth": "^0.9.0",
     "@neon/config": "^1.18.1",
+    "@neondatabase/serverless": "^1.2.2",
     "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

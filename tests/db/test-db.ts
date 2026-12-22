@@ -1,13 +1,13 @@
+import { Pool } from "@neondatabase/serverless";
+import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 
 import * as schema from "@/db/schema";
 
-export type TestDb = PostgresJsDatabase<typeof schema>;
+export type TestDb = NeonDatabase<typeof schema>;
 
-let cached: { db: TestDb; client: ReturnType<typeof postgres> } | undefined;
+let cached: { db: TestDb; pool: Pool } | undefined;
 
 /** Load TEST_DATABASE_URL from .env.test.local (never .env.local). */
 export function loadTestEnv(): string {
@@ -25,26 +25,29 @@ export function loadTestEnv(): string {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) {
     throw new Error(
-      "TEST_DATABASE_URL is not set. Pull the test branch env: `neon env pull --branch test --file .env.test.local` and set TEST_DATABASE_URL to its DATABASE_URL_UNPOOLED.",
+      "TEST_DATABASE_URL is not set. Create a test branch with `neon branches create --name test` and pull its env to `.env.test.local`.",
     );
   }
   if (!url.includes("neon.tech")) {
     throw new Error("TEST_DATABASE_URL must point at Neon (test branch), never at production tooling defaults.");
   }
+  if (process.env.NEON_BRANCH === "production" || process.env.NEON_BRANCH === "main") {
+    throw new Error("Refusing to run DB tests against the production Neon branch.");
+  }
   return url;
 }
 
-export function getTestDb(): { db: TestDb; client: ReturnType<typeof postgres> } {
+export function getTestDb(): { db: TestDb; pool: Pool } {
   if (!cached) {
-    const client = postgres(loadTestEnv(), { max: 4, prepare: false });
-    cached = { client, db: drizzle(client, { schema }) };
+    const pool = new Pool({ connectionString: loadTestEnv(), max: 4 });
+    cached = { pool, db: drizzle(pool, { schema }) };
   }
   return cached;
 }
 
 export async function closeTestDb(): Promise<void> {
   if (cached) {
-    await cached.client.end();
+    await cached.pool.end();
     cached = undefined;
   }
 }

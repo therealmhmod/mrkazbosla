@@ -586,7 +586,7 @@ export const ar = {
     resultSummary: "ملخص النتيجة",
     reportText: "نص التقرير",
     attachFile: "ملف التقرير (PDF أو صورة)",
-    fileHint: "PDF أو صورة · حتى 10 ميجا",
+    fileHint: "PDF أو صورة · حتى 5 ميجا",
     viewFile: "عرض الملف",
     addReport: "إضافة تقرير لاختبار سابق",
     sessionLabel: "الجلسة",

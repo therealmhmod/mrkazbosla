@@ -4,6 +4,7 @@ import { and, asc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 
 import {
   clients,
+  getRows,
   payments,
   services,
   sessions,
@@ -199,9 +200,7 @@ export async function getAttendanceReport(
     `),
   ]);
 
-  const byDay = (
-    dayRows as unknown as Array<{ day: string; attended: number; no_show: number; cancelled: number }>
-  ).map((r) => {
+  const byDay = getRows<{ day: string; attended: number; no_show: number; cancelled: number }>(dayRows).map((r) => {
     const attended = Number(r.attended);
     const noShow = Number(r.no_show);
     const cancelled = Number(r.cancelled);
@@ -209,16 +208,14 @@ export async function getAttendanceReport(
     return { day: r.day, attended, noShow, cancelled, total, attendanceRate: computeRate(attended, total) };
   });
 
-  const bySpecialist = (
-    specRows as unknown as Array<{
+  const bySpecialist = getRows<{
       specialist_id: string;
       name: string;
       color: string;
       attended: number;
       no_show: number;
       cancelled: number;
-    }>
-  ).map((r) => {
+    }>(specRows).map((r) => {
     const attended = Number(r.attended);
     const noShow = Number(r.no_show);
     const cancelled = Number(r.cancelled);
@@ -235,15 +232,13 @@ export async function getAttendanceReport(
     };
   });
 
-  const byClient = (
-    clientRows as unknown as Array<{
+  const byClient = getRows<{
       client_id: string;
       full_name: string;
       attended: number;
       no_show: number;
       cancelled: number;
-    }>
-  ).map((r) => {
+    }>(clientRows).map((r) => {
     const attended = Number(r.attended);
     const noShow = Number(r.no_show);
     const cancelled = Number(r.cancelled);
@@ -333,8 +328,7 @@ export async function getRevenueReport(db: Db, from: Date, toExclusive: Date): P
     `),
   ]);
 
-  const bySpecialist = (
-    specRows as unknown as Array<{
+  const bySpecialist = getRows<{
       specialist_id: string;
       name: string;
       color: string;
@@ -342,8 +336,7 @@ export async function getRevenueReport(db: Db, from: Date, toExclusive: Date): P
       final_sum: string;
       spec_sum: string;
       center_sum: string;
-    }>
-  ).map((r) => ({
+    }>(specRows).map((r) => ({
     specialistId: r.specialist_id,
     name: r.name,
     color: r.color,
@@ -353,15 +346,13 @@ export async function getRevenueReport(db: Db, from: Date, toExclusive: Date): P
     center: parseToPiasters(r.center_sum),
   }));
 
-  const byService = (
-    svcRows as unknown as Array<{
+  const byService = getRows<{
       service_id: string;
       name: string;
       cnt: number;
       final_sum: string;
       center_sum: string;
-    }>
-  ).map((r) => ({
+    }>(svcRows).map((r) => ({
     serviceId: r.service_id,
     name: r.name,
     count: Number(r.cnt),
@@ -397,12 +388,12 @@ export async function getClientsByBalance(db: Db, owing: boolean): Promise<Clien
       ORDER BY cb.balance ${owing ? sql`ASC` : sql`DESC`}
     `,
   );
-  const mapped = (rows as unknown as Array<{
+  const mapped = getRows<{
     client_id: string;
     full_name: string;
     phone: string;
     balance: unknown;
-  }>).map((r) => ({
+  }>(rows).map((r) => ({
     clientId: r.client_id,
     fullName: r.full_name,
     phone: r.phone,
@@ -422,7 +413,7 @@ export async function getClientsByBalance(db: Db, owing: boolean): Promise<Clien
       ORDER BY s.client_id, s.attended_at DESC
     `);
     const byClient = new Map(
-      (latest as unknown as Array<{ client_id: string; attended_at: string | Date; specialist_name: string | null }>).map(
+      getRows<{ client_id: string; attended_at: string | Date; specialist_name: string | null }>(latest).map(
         (r) => [r.client_id, r],
       ),
     );

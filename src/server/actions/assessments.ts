@@ -3,7 +3,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-import { assessmentReports, clientSpecialistLinks, sessions, type Db } from "@/db";
+import { assessmentFiles, assessmentReports, clientSpecialistLinks, sessions, type Db } from "@/db";
 import { writeAudit } from "@/lib/audit";
 import { ar } from "@/lib/i18n/ar";
 import { ActionError, withStaffAction, type ActionResult } from "@/lib/server-action";
@@ -57,6 +57,13 @@ export async function insertAssessmentReport(
       },
     })
     .returning({ id: assessmentReports.id });
+
+  if (input.file?.key && row?.id) {
+    await db
+      .update(assessmentFiles)
+      .set({ reportId: row.id })
+      .where(eq(assessmentFiles.fileKey, input.file.key));
+  }
   return row;
 }
 

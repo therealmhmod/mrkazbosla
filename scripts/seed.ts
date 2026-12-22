@@ -14,7 +14,7 @@ import {
   specialistServices,
   specialists,
 } from "../src/db/schema";
-import { createDb, getDbConnectionStringForScripts } from "./db-connection";
+import { assertNeverProduction, createDb, getDbConnectionStringForScripts } from "./db-connection";
 
 const SPECIALISTS = [
   { key: "s1", name: "د. أحمد سامي", specialty: "طب نفسي", phone: "01005552201", color: "#9A7208", active: true },
@@ -164,6 +164,7 @@ const CLIENTS: ClientSeed[] = [
 
 async function main() {
   const url = getDbConnectionStringForScripts();
+  assertNeverProduction("db:seed");
   const client = postgres(url, { max: 1, prepare: false });
   const db = createDb(client);
   try {

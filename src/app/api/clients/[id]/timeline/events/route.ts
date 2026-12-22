@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getDb } from "@/db";
+import { createRequestDb } from "@/db";
 import { getClientTimelineEventsPage } from "@/db/queries/timeline";
 import { parseSearchParamList, parseSearchParamString } from "@/lib/dates";
 import { requireStaff } from "@/lib/require-staff";
@@ -42,20 +42,24 @@ export async function GET(
   const limitRaw = Number(url.searchParams.get("limit") ?? "40");
   const limit = Number.isFinite(limitRaw) ? Math.min(200, Math.max(1, limitRaw)) : 40;
 
-  const db = getDb();
-  const page = await getClientTimelineEventsPage(db, id, {
-    from,
-    to,
-    types: types.length ? types : undefined,
-    month,
-    specialistId,
-    generalOnly,
-    cursor,
-    order,
-    limit,
-  });
+  const { db, close } = createRequestDb();
+  try {
+    const page = await getClientTimelineEventsPage(db, id, {
+      from,
+      to,
+      types: types.length ? types : undefined,
+      month,
+      specialistId,
+      generalOnly,
+      cursor,
+      order,
+      limit,
+    });
 
-  return NextResponse.json(page, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+    return NextResponse.json(page, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } finally {
+    await close();
+  }
 }

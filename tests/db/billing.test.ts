@@ -5,6 +5,7 @@ import {
   appointments,
   clients,
   followups,
+  getRows,
   ledgerEntries,
   payments,
   services,
@@ -114,10 +115,11 @@ async function deposit(
 }
 
 async function balanceOf(db: TestDb, clientId: string): Promise<number> {
-  const rows = await db.execute(
+  const res = await db.execute(
     sql`SELECT balance FROM client_balances WHERE client_id = ${clientId}`,
   );
-  return parseToPiasters(String((rows[0] as { balance: unknown }).balance));
+  const rows = getRows<{ balance: unknown }>(res);
+  return parseToPiasters(String(rows[0]!.balance));
 }
 
 async function fundPool(
@@ -125,11 +127,12 @@ async function fundPool(
   clientId: string,
   fundSpecialistId: string | null,
 ): Promise<number> {
-  const rows = await db.execute(
+  const res = await db.execute(
     sql`SELECT fund_balance FROM client_fund_balances WHERE client_id = ${clientId} AND fund_specialist_id IS NOT DISTINCT FROM ${fundSpecialistId}`,
   );
+  const rows = getRows<{ fund_balance: unknown }>(res);
   if (!rows.length) return 0;
-  return parseToPiasters(String((rows[0] as { fund_balance: unknown }).fund_balance));
+  return parseToPiasters(String(rows[0]!.fund_balance));
 }
 
 async function markAttended(
@@ -139,10 +142,11 @@ async function markAttended(
   payNow = "0.00",
   payMethod: string | null = null,
 ): Promise<string> {
-  const rows = await db.execute(
+  const res = await db.execute(
     sql`SELECT mark_attended(${appointmentId}::uuid, ${discount}::numeric, ${payNow}::numeric, ${payMethod}::text) AS session_id`,
   );
-  return String((rows[0] as { session_id: unknown }).session_id);
+  const rows = getRows<{ session_id: unknown }>(res);
+  return String(rows[0]!.session_id);
 }
 
 describe("mark_attended money rules (PRD §4)", () => {

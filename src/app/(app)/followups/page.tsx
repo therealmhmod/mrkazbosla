@@ -168,7 +168,7 @@ export default async function FollowupsPage({
           />
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
           {rows.map((row) => (
             <FollowupCard
               key={row.followup.id}

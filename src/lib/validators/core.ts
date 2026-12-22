@@ -78,7 +78,7 @@ export const specialistServiceRowSchema = z.object({
 
 export const specialistServicesInputSchema = z.object({
   specialistId: uuidSchema,
-  rows: z.array(specialistServiceRowSchema).max(200),
+  rows: z.array(specialistServiceRowSchema).max(1000),
 });
 
 export const dayHoursSchema = z.object({

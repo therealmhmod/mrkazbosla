@@ -13,7 +13,7 @@ import {
   specialists,
 } from "@/db";
 import { getDailyCash, getRevenueReport, getSpecialistStatement } from "@/db/queries/finance";
-import { cairoLocalToInstant, todayCairo } from "@/lib/dates";
+import { addDaysToDateString, cairoLocalToInstant, todayCairo } from "@/lib/dates";
 import { parseToPiasters } from "@/lib/money";
 
 import { closeTestDb, getTestDb } from "./test-db";
@@ -79,14 +79,18 @@ describe("finance reconciliation", () => {
       method: "cash",
     });
 
-    const from = cairoLocalToInstant("2027-05-01", "00:00");
-    const to = cairoLocalToInstant("2027-06-01", "00:00");
+    // attended_at is now() (real today), so use the current Cairo month range.
+    const todayStr = todayCairo();
+    const monthStart = `${todayStr.slice(0, 7)}-01`;
+    const nextMonth = addDaysToDateString(monthStart, 32).slice(0, 7) + "-01";
+    const from = cairoLocalToInstant(monthStart, "00:00");
+    const to = cairoLocalToInstant(nextMonth, "00:00");
     const statement = await getSpecialistStatement(db, specialist.id, from, to);
     expect(statement.sessions.length).toBe(3);
     expect(statement.earned).toBe(30000);
-    // Payout paid "now" (2026-12) is outside the May-2027 range:
-    expect(statement.paidInRange).toBe(0);
-    expect(statement.remainingInRange).toBe(30000);
+    // Payout was also paid "now", so it falls inside this month:
+    expect(statement.paidInRange).toBe(12000);
+    expect(statement.remainingInRange).toBe(18000);
     expect(statement.paidAllTime).toBe(12000);
     expect(statement.remainingAllTime).toBe(18000);
 

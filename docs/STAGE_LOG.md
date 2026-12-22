@@ -387,3 +387,41 @@ State audit: every list screen has an empty state; forms have pending/disabled
 states; destructive actions (archive ×3, cancel, undo, no-show, end-care) all go
 through Arabic confirmation dialogs. Segment-level `loading.tsx` remains omitted
 deliberately so entity `notFound()` keeps a real HTTP 404 (Stage 1 learning).
+
+## Stage 8 — Full end-to-end journeys and performance · 2026-12-22
+Built/tests:
+- Journey 1 (Playwright): register client with a fixed 20 EGP discount → deposit
+  2,200 → book 10 weekly sessions → attend 3 (200 each after discount) → balance
+  1,600 → client appears in this week's follow-ups → statement earned 300.
+- Journey 4+5: attend with no balance → −220 debt → pay 220 → 0; then two staff
+  contexts open the same appointment and both confirm attendance — the second is
+  rejected with an Arabic error and the balance shows exactly one charge.
+  (DB-level parallel `mark_attended` was already covered in Stage 3.)
+- Journey 2 (specialist transfer + end care) and journey 3 (assessment file) were
+  covered in Stage 5.
+- Mobile 390px: dashboard, client profile payments, calendar day view and
+  follow-ups pass the page-overflow check; screenshot saved (gitignored).
+- Performance (DB test): with seqscan disabled the planner picks
+  `clients_full_name_trgm_idx` (ILIKE search), `appointments_specialist_start_idx`
+  (specialist+time range), `ledger_client_seq_idx` (ledger by client, newest
+  first) and `followups_week_start_idx` (week list). List pages paginate
+  (clients 20/page, audit 50/page, ledger 100).
+- Workerd smoke PASS again (login + DB-backed clients + sign-up rejected);
+  server-functions bundle 22.14 MB uncompressed (Stage 4: 21.41 MB).
+
+Tests: typecheck/lint PASS; unit 48; DB 24 (incl. the index-usage test);
+Playwright 33/33 passed (11 min wall, sequential workers=1 against the remote
+test branch).
+
+Bugs found & fixed:
+- Specialist-services matrix validator capped rows at 200 while the shared test
+  DB accumulated >200 services from repeated fixtures → cap raised to 1000 and
+  the save was batched (single price query, delete-only-existing rows).
+- Finance DB test had silently failed since Stage 6 (masked by `;`-chained gate
+  commands): it used a May-2027 range while `attended_at` is `now()` → range now
+  derived from the current Cairo month with corrected payout expectations.
+  Gate commands are now shown with explicit exit codes when chained.
+- Follow-up cards blew out the mobile grid (min-content 460px > 358px column) →
+  `min-w-0` on Card and grid children.
+
+Open items: see Stage 9 (resilience), Stage 10 (deploy docs), Stage 11 (audit).

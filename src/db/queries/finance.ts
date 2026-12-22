@@ -8,7 +8,6 @@ import {
   services,
   sessions,
   specialistPayouts,
-  specialists,
   type Db,
 } from "@/db";
 import { parseToPiasters, type Piasters } from "@/lib/money";

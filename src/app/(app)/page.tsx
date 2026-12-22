@@ -112,7 +112,7 @@ export default async function DashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6 [&>*]:min-w-0">
         <StatCard
           title={ar.dashboard.todayAppointments}
           icon={<CalendarCheck className="w-5 h-5" aria-hidden="true" />}
@@ -173,7 +173,7 @@ export default async function DashboardPage() {
         </StatCard>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3 [&>*]:min-w-0">
         <Card className="xl:col-span-2 overflow-hidden">
           <CardHead
             title={ar.dashboard.todayAppointments}

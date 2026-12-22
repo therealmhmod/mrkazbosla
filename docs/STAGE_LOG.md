@@ -611,3 +611,21 @@ Measurements & tests:
 - `perf:web` (7 runs): CLS = 0, TBT = 0 on all routes; desktop LCP 525–1014ms (<= 1.2s); throttled mobile LCP 712–1024ms (<= 2.0s); interactions: timeline legend toggle p95 34.3ms, global search p95 5.1ms.
 - `perf:lh`: core shared JS ~146.5 KB gzipped (<= 170 KB); lazy mind-map chunk 101.1 KB gzipped.
 - `perf:load` (25 VUs, 20s): 705 requests, 35.25 RPS, 0 errors.
+
+### Stage R8 — Final verification and release readiness · 2026-12-22
+What changed:
+- Removed 1 unused import warning (`specialists` in `src/db/queries/finance.ts`) so `npm run lint` is 0 errors / 0 warnings.
+- Fixed mobile 390px grid blowout on Dashboard (`src/app/(app)/page.tsx`: added `[&>*]:min-w-0` to both stat/main grids) caught during full 50-spec regression.
+- Updated `docs/GAP_REPORT.md` (all Round 2 items marked DONE), `README.md`, `DEPLOY.md`, `AGENTS.md`, `docs/PERFORMANCE.md`.
+
+Final verification (all green):
+- `npm run typecheck`: PASS (0 errors)
+- `npm run lint`: PASS (0 errors, 0 warnings)
+- `npm run test` (unit): 53/53 PASS
+- `npm run test:db` (`test` branch): 26/26 PASS
+- `vitest --project security`: 6/6 PASS
+- `npm run test:e2e`: 50/50 PASS (21 security specs + Stages 0–8 + R1 axe audit + R2 timeline dates + R3 gaps + R4 redesigned timeline + R5 dual-staff)
+- `npm run perf`: PASS (`perf:db` 11/11, `perf:lh`, `perf:web` 7 runs, `perf:load` 25 VUs 0 errors)
+- `npm run build` + `npm run cf:build` + workerd smoke: PASS (4/4). Final Worker bundle: **8213.95 KiB uncompressed / 1723.39 KiB (~1.68 MiB) gzipped**.
+- `npm run secret-scan`: PASS (23 local secret values checked across 251 tracked files, git history, and client bundles; 0 findings).
+- `npm audit --omit=dev`: 0 critical, 0 high, 5 moderate (pre-existing dev-tooling transitives documented in `docs/SECURITY.md`).

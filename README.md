@@ -86,6 +86,10 @@ node scripts/workerd-smoke.mjs http://localhost:8787
 | `npm run preview` | OpenNext build + local workerd preview |
 | `npm run deploy` | OpenNext build + deploy (CI normally does this) |
 | `npm run secret-scan` | Scan repo/history/bundles for leaked secrets |
+| `npm run staff:create` | Create Managed Neon Auth staff account (production-guarded) |
+| `npm run staff:reset-password` | Reset Managed Neon Auth staff password (production-guarded) |
+| `npm run perf:seed` / `perf:reset` | Seed or reset Neon `perf` branch dataset |
+| `npm run perf` | Run `perf:db`, `perf:lh`, `perf:web`, and `perf:load` benchmarks |
 
 ## Environment variables
 

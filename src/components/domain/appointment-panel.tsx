@@ -1,12 +1,13 @@
 ﻿"use client";
 
-import { CalendarClock, CalendarX, Check, Pencil, Undo2, UserX, X } from "lucide-react";
+import { CalendarClock, CalendarX, Check, Pencil, Trash2, Undo2, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Avatar } from "@/components/domain/avatar";
 import { Money, Phone } from "@/components/domain/format";
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -16,6 +17,7 @@ import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters } from "@/lib/money";
 import { cancelAppointment } from "@/server/actions/appointments";
 import { markNoShow, undoAttendance } from "@/server/actions/billing";
+import { deleteAppointmentAction } from "@/server/actions/lifecycle";
 
 import { AttendanceDialog } from "./attendance-dialog";
 
@@ -33,6 +35,7 @@ export type PanelAppointment = {
   dateLabel: string;
   timeLabel: string;
   notes: string;
+  isRecurring?: boolean;
 };
 
 export function AppointmentPanel({
@@ -58,6 +61,8 @@ export function AppointmentPanel({
   const [undoOpen, setUndoOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteScope, setDeleteScope] = useState<"single" | "following" | "all">("single");
   const [reason, setReason] = useState<string>(ar.calendar.cancelReasons[0] ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -207,6 +212,20 @@ export function AppointmentPanel({
           >
             {ar.calendar.clientProfile}
           </Link>
+          {appointment.status !== "attended" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setDeleteScope("single");
+                setDeleteOpen(true);
+              }}
+              className="ms-auto inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              {ar.lifecycle.actions.deleteAppointment}
+            </button>
+          ) : null}
         </div>
       </aside>
 
@@ -312,6 +331,65 @@ export function AppointmentPanel({
               ))}
             </Select>
           </Field>
+          {error ? (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title={ar.lifecycle.confirmTitles.deleteAppointment}
+        footer={
+          <>
+            <Button
+              variant="danger"
+              loading={isPending}
+              loadingText={ar.loading.saving}
+              onClick={() =>
+                startTransition(async () => {
+                  setError(null);
+                  const res = await deleteAppointmentAction({
+                    id: appointment.id,
+                    scope: appointment.isRecurring ? deleteScope : "single",
+                  });
+                  if (res.ok) {
+                    setDeleteOpen(false);
+                    showToast(ar.lifecycle.toasts.deletedAppointment, "success");
+                    router.push(closeHref);
+                    router.refresh();
+                  } else {
+                    setError(res.error);
+                  }
+                })
+              }
+            >
+              {ar.lifecycle.actions.deleteAppointment}
+            </Button>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)} disabled={isPending}>
+              {ar.common.cancel}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4 text-sm">
+          <p className="leading-relaxed text-ink/90">{ar.lifecycle.confirmDescriptions.deleteAppointment}</p>
+          {appointment.isRecurring ? (
+            <Field label={ar.lifecycle.appointmentScopes.label} htmlFor="delete-appt-scope">
+              <Select
+                id="delete-appt-scope"
+                value={deleteScope}
+                onChange={(e) => setDeleteScope(e.target.value as "single" | "following" | "all")}
+              >
+                <option value="single">{ar.lifecycle.appointmentScopes.single}</option>
+                <option value="following">{ar.lifecycle.appointmentScopes.following}</option>
+                <option value="all">{ar.lifecycle.appointmentScopes.all}</option>
+              </Select>
+            </Field>
+          ) : null}
           {error ? (
             <p role="alert" className="text-sm text-red-700">
               {error}

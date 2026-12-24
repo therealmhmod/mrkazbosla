@@ -141,7 +141,7 @@ export async function reconcileDemoDb(db: Db): Promise<ReconciliationReport> {
     SELECT
       sp.id,
       COALESCE((SELECT SUM(s.snapshot_specialist_share) FROM sessions s WHERE s.specialist_id = sp.id AND s.undone_at IS NULL), 0)::text AS earned,
-      COALESCE((SELECT SUM(p.amount) FROM specialist_payouts p WHERE p.specialist_id = sp.id), 0)::text AS paid
+      COALESCE((SELECT SUM(p.amount) FROM specialist_payouts p WHERE p.specialist_id = sp.id AND p.voided_at IS NULL), 0)::text AS paid
     FROM specialists sp
   `);
   const specRows = (specCheck as unknown as { rows: Array<{ id: string; earned: string; paid: string }> }).rows;
@@ -730,6 +730,69 @@ export async function loadDemoDatasetIntoPglite(
     await insertChunked(fuBatch, (c) =>
       db.insert(followups).values(c).onConflictDoNothing(),
     );
+  }
+
+  // 9c. Apply lifecycle transitions (voided payments/payouts, archived/trashed/anonymized records)
+  // via the REAL PL/pgSQL functions so demo data behaves 100% identically to production.
+  for (const pay of dataset.payments) {
+    if (!pay.voidReason) continue;
+    const pid = stableDemoUuid("payment", pay.key);
+    await db.execute(
+      sql`SELECT void_payment(${pid}::uuid, 'demo-staff-1'::text, ${pay.voidReason}::text)`,
+    );
+  }
+  for (const po of dataset.payouts) {
+    if (!po.voidReason) continue;
+    const pid = stableDemoUuid("payout", po.key);
+    await db.execute(
+      sql`SELECT void_payout(${pid}::uuid, 'demo-staff-1'::text, ${po.voidReason}::text)`,
+    );
+  }
+  for (const cl of dataset.clients) {
+    const cid = clientIdByKey.get(cl.key)!;
+    const reason = cl.lifecycleReason ?? "";
+    if (cl.lifecycle === "archived") {
+      await db.execute(
+        sql`SELECT archive_client(${cid}::uuid, 'demo-staff-1'::text, ${reason}::text, false)`,
+      );
+    } else if (cl.lifecycle === "trash") {
+      await db.execute(
+        sql`SELECT trash_client(${cid}::uuid, 'demo-staff-1'::text, ${reason}::text, false)`,
+      );
+    } else if (cl.lifecycle === "anonymized") {
+      await db.execute(
+        sql`SELECT trash_client(${cid}::uuid, 'demo-staff-1'::text, ${reason}::text, false)`,
+      );
+      await db.execute(
+        sql`SELECT purge_or_anonymize_client(${cid}::uuid, 'demo-staff-1'::text)`,
+      );
+    }
+  }
+  for (const sp of dataset.specialists) {
+    const sid = specialistIdByKey.get(sp.key)!;
+    const reason = sp.lifecycleReason ?? "";
+    if (sp.lifecycle === "archived") {
+      await db.execute(
+        sql`SELECT archive_specialist(${sid}::uuid, 'demo-staff-1'::text, ${reason}::text, false)`,
+      );
+    } else if (sp.lifecycle === "trash") {
+      await db.execute(
+        sql`SELECT trash_specialist(${sid}::uuid, 'demo-staff-1'::text, ${reason}::text, false)`,
+      );
+    }
+  }
+  for (const sv of dataset.services) {
+    const svId = serviceIdByKey.get(sv.key)!;
+    const reason = sv.lifecycleReason ?? "";
+    if (sv.lifecycle === "archived") {
+      await db.execute(
+        sql`SELECT archive_service(${svId}::uuid, 'demo-staff-1'::text, ${reason}::text)`,
+      );
+    } else if (sv.lifecycle === "trash") {
+      await db.execute(
+        sql`SELECT trash_service(${svId}::uuid, 'demo-staff-1'::text, ${reason}::text)`,
+      );
+    }
   }
 
   // 10. Reconciliation check — fails the demo build/reset on any discrepancy

@@ -80,7 +80,12 @@ export async function archiveService(raw: unknown): Promise<ActionResult<{ id: s
   return withStaffAction(idInputSchema, raw, async (input, { user, db }) => {
     const [row] = await db
       .update(services)
-      .set({ archivedAt: new Date(), active: false, updatedAt: new Date() })
+      .set({
+        archivedAt: new Date(),
+        archivedBy: user.id,
+        active: false,
+        updatedAt: new Date(),
+      })
       .where(eq(services.id, input.id))
       .returning({ id: services.id });
     if (!row) throw new ActionError(ar.actionErrors.notFound);

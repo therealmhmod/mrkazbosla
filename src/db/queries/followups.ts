@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { clients, followups, sessions, specialists, type Db } from "@/db";
 
@@ -18,7 +18,12 @@ export async function listFollowupsForWeek(
   weekStart: string,
   filters: { status?: string; specialistId?: string } = {},
 ): Promise<FollowupWithContext[]> {
-  const conditions = [eq(followups.weekStart, weekStart)];
+  const conditions = [
+    eq(followups.weekStart, weekStart),
+    isNull(clients.archivedAt),
+    isNull(clients.deletedAt),
+    isNull(clients.anonymizedAt),
+  ];
   if (filters.status) conditions.push(eq(followups.status, filters.status));
   if (filters.specialistId) {
     conditions.push(eq(sessions.specialistId, filters.specialistId));
@@ -47,7 +52,15 @@ export async function countFollowupsForWeek(
   const rows = await db
     .select({ status: followups.status })
     .from(followups)
-    .where(eq(followups.weekStart, weekStart));
+    .innerJoin(clients, eq(followups.clientId, clients.id))
+    .where(
+      and(
+        eq(followups.weekStart, weekStart),
+        isNull(clients.archivedAt),
+        isNull(clients.deletedAt),
+        isNull(clients.anonymizedAt),
+      ),
+    );
   return {
     total: rows.length,
     done: rows.filter((r) => r.status === "done").length,

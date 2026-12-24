@@ -290,6 +290,7 @@ export default async function CalendarPage({
             dateLabel: formatDateCairo(panelAppt.appointment.startsAt),
             timeLabel: formatTimeCairo(panelAppt.appointment.startsAt),
             notes: panelAppt.appointment.notes,
+            isRecurring: Boolean(panelAppt.appointment.recurrenceGroupId),
           }}
           closeHref={closeHref}
           editHref={buildHref(baseParams, { edit: panelAppt.appointment.id })}

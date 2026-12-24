@@ -58,17 +58,21 @@ export async function getSpecialistStatement(
     db
       .select({ total: sql<string>`COALESCE(SUM(${specialistPayouts.amount}), 0)::text` })
       .from(specialistPayouts)
-      .where(eq(specialistPayouts.specialistId, specialistId)),
+      .where(
+        and(
+          eq(specialistPayouts.specialistId, specialistId),
+          isNull(specialistPayouts.voidedAt),
+        ),
+      ),
   ]);
 
   const earned = sessionRows.reduce(
     (sum, r) => sum + parseToPiasters(r.session.snapshotSpecialistShare),
     0,
   );
-  const paidInRange = payoutsInRange.reduce(
-    (sum, p) => sum + parseToPiasters(p.amount),
-    0,
-  );
+  const paidInRange = payoutsInRange
+    .filter((p) => p.voidedAt === null)
+    .reduce((sum, p) => sum + parseToPiasters(p.amount), 0);
   const earnedAllTime = parseToPiasters(allTimeEarnedRow[0]?.total ?? "0");
   const paidAllTime = parseToPiasters(allTimePaidRow[0]?.total ?? "0");
 
@@ -103,7 +107,10 @@ export async function getDailyCash(db: Db, from: Date, toExclusive: Date): Promi
 
   const byMethod = new Map<string, { amount: Piasters; count: number }>();
   let total = 0;
+  let activeCount = 0;
   for (const r of rows) {
+    if (r.payment.voidedAt !== null) continue;
+    activeCount += 1;
     const amount = parseToPiasters(r.payment.amount);
     const signed = r.payment.kind === "refund" ? -amount : amount;
     total += signed;
@@ -115,7 +122,7 @@ export async function getDailyCash(db: Db, from: Date, toExclusive: Date): Promi
 
   return {
     total,
-    count: rows.length,
+    count: activeCount,
     byMethod: [...byMethod.entries()].map(([method, v]) => ({ method, ...v })),
     payments: rows,
   };
@@ -374,6 +381,7 @@ export type ClientBalanceRow = {
   fullName: string;
   phone: string;
   balance: Piasters;
+  isArchived: boolean;
   lastSpecialistName: string | null;
   lastVisit: Date | null;
 };
@@ -381,10 +389,10 @@ export type ClientBalanceRow = {
 export async function getClientsByBalance(db: Db, owing: boolean): Promise<ClientBalanceRow[]> {
   const rows = await db.execute(
     sql`
-      SELECT cb.client_id, c.full_name, c.phone, cb.balance
+      SELECT cb.client_id, c.full_name, c.phone, c.archived_at, cb.balance
       FROM client_balances cb
       JOIN clients c ON c.id = cb.client_id
-      WHERE c.archived_at IS NULL AND cb.balance ${owing ? sql`< 0` : sql`> 0`}
+      WHERE c.deleted_at IS NULL AND c.anonymized_at IS NULL AND cb.balance ${owing ? sql`< 0` : sql`> 0`}
       ORDER BY cb.balance ${owing ? sql`ASC` : sql`DESC`}
     `,
   );
@@ -392,12 +400,14 @@ export async function getClientsByBalance(db: Db, owing: boolean): Promise<Clien
     client_id: string;
     full_name: string;
     phone: string;
+    archived_at: string | Date | null;
     balance: unknown;
   }>(rows).map((r) => ({
     clientId: r.client_id,
     fullName: r.full_name,
     phone: r.phone,
     balance: parseToPiasters(String(r.balance)),
+    isArchived: r.archived_at !== null,
     lastSpecialistName: null as string | null,
     lastVisit: null as Date | null,
   }));

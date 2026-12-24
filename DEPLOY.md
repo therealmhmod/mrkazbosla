@@ -62,6 +62,20 @@ neon neon-auth domain list --branch production
 
 ## Ongoing Notes
 
+### Applying Database Migrations (`0012` & `0013` — Archive / Trash / Void System) to Production
+
+Before pushing code that depends on migrations `0012_lifecycle_columns_and_indexes.sql` and `0013_lifecycle_functions.sql` to `main`, apply them to the Neon `production` branch from your local machine (with `DATABASE_URL` / `DATABASE_URL_UNPOOLED` pointing to production):
+
+```bash
+# PowerShell
+$env:ALLOW_PRODUCTION_MIGRATE = "1"
+npm run db:migrate
+Remove-Item Env:ALLOW_PRODUCTION_MIGRATE
+```
+
+- **Backward compatibility:** Migration `0012` only adds nullable columns (`IF NOT EXISTS`) and new indexes; migration `0013` only adds new PL/pgSQL functions (`CREATE OR REPLACE FUNCTION`). Existing deployed code continues to run safely while the migration applies.
+- **Rollback note:** Never edit applied migrations. If you need to roll back the application code, redeploy the previous commit in Cloudflare Workers; the added nullable columns and functions are harmless to older code.
+
 - **Database & Backups:** Neon production is clean (all migrations applied, 0 business rows, 3 minimal default settings, 1 admin user, public sign-up disabled). Neon Free provides point-in-time branch restore; you can also run `pg_dump` against the production direct URL for manual backups.
 - **Neon cold start:** After idle scale-to-zero on Neon Free, the first request warms the compute + shared buffers (~1–2s wake-up). Subsequent warm queries run in 0.1–3.3 ms.
 - **Future development:** Production has no dev/test branches attached. Before running tests or migrations locally later, create a fresh Neon branch first (`neon branches create --name dev` / `neon branches create --name test`) — all test/seed/perf scripts refuse to run against the production branch.

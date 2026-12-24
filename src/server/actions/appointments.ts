@@ -52,17 +52,21 @@ async function assertBookable(
   input: { clientId: string; specialistId: string; serviceId: string },
 ) {
   const [client] = await db.select().from(clients).where(eq(clients.id, input.clientId)).limit(1);
-  if (!client || client.archivedAt) throw new ActionError(ar.actionErrors.notFound);
+  if (!client || client.archivedAt || client.deletedAt || client.anonymizedAt) {
+    throw new ActionError(ar.lifecycle.errors.clientInactiveBook);
+  }
   const [specialist] = await db
     .select()
     .from(specialists)
     .where(eq(specialists.id, input.specialistId))
     .limit(1);
-  if (!specialist || specialist.archivedAt || !specialist.active) {
-    throw new ActionError(ar.actionErrors.notFound);
+  if (!specialist || specialist.archivedAt || specialist.deletedAt || !specialist.active) {
+    throw new ActionError(ar.lifecycle.errors.specialistInactiveBook);
   }
   const [service] = await db.select().from(services).where(eq(services.id, input.serviceId)).limit(1);
-  if (!service || service.archivedAt || !service.active) throw new ActionError(ar.actionErrors.notFound);
+  if (!service || service.archivedAt || service.deletedAt || !service.active) {
+    throw new ActionError(ar.lifecycle.errors.serviceInactiveBook);
+  }
   const [offered] = await db
     .select({ id: specialistServices.id })
     .from(specialistServices)

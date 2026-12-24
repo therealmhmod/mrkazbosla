@@ -1,18 +1,29 @@
 import "server-only";
 
-import { asc, eq, isNull } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 import { services, specialistHours, specialistServices, specialists, type Db } from "@/db";
+import { serviceViewCondition, specialistViewCondition } from "@/db/queries/lifecycle";
 import { parseToPiasters } from "@/lib/money";
+import type { LifecycleView } from "@/lib/validators/lifecycle";
 
 export type ServiceRow = typeof services.$inferSelect;
 export type SpecialistRow = typeof specialists.$inferSelect;
 
-export async function listServices(db: Db, includeArchived = false): Promise<ServiceRow[]> {
+export async function listServices(
+  db: Db,
+  viewOrIncludeArchived: LifecycleView | boolean = "active",
+): Promise<ServiceRow[]> {
+  const view: LifecycleView =
+    typeof viewOrIncludeArchived === "boolean"
+      ? viewOrIncludeArchived
+        ? "all"
+        : "active"
+      : viewOrIncludeArchived;
   return db
     .select()
     .from(services)
-    .where(includeArchived ? undefined : isNull(services.archivedAt))
+    .where(serviceViewCondition(view))
     .orderBy(asc(services.name));
 }
 
@@ -21,11 +32,20 @@ export async function getServiceById(db: Db, id: string): Promise<ServiceRow | n
   return row ?? null;
 }
 
-export async function listSpecialists(db: Db, includeArchived = false): Promise<SpecialistRow[]> {
+export async function listSpecialists(
+  db: Db,
+  viewOrIncludeArchived: LifecycleView | boolean = "active",
+): Promise<SpecialistRow[]> {
+  const view: LifecycleView =
+    typeof viewOrIncludeArchived === "boolean"
+      ? viewOrIncludeArchived
+        ? "all"
+        : "active"
+      : viewOrIncludeArchived;
   return db
     .select()
     .from(specialists)
-    .where(includeArchived ? undefined : isNull(specialists.archivedAt))
+    .where(specialistViewCondition(view))
     .orderBy(asc(specialists.name));
 }
 

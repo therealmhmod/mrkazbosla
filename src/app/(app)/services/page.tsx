@@ -1,20 +1,32 @@
 import { FileText } from "lucide-react";
 
 import { Money, Num } from "@/components/domain/format";
-import { ArchiveServiceButton, ServiceActiveToggle } from "@/components/domain/service-row-actions";
+import { LifecycleRowActions } from "@/components/domain/lifecycle-action-dialog";
+import { LifecycleTabs } from "@/components/domain/lifecycle-tabs";
+import { ServiceActiveToggle } from "@/components/domain/service-row-actions";
 import { ServiceFormDialog } from "@/components/domain/service-form-dialog";
 import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getDb } from "@/db";
 import { listServices } from "@/db/queries/catalog";
+import { getServiceLifecycleCounts, parseLifecycleView } from "@/db/queries/lifecycle";
 import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
-export default async function ServicesPage() {
+export default async function ServicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const params = await searchParams;
+  const view = parseLifecycleView(params.view);
   const db = getDb();
-  const services = await listServices(db);
+  const [services, counts] = await Promise.all([
+    listServices(db, view),
+    getServiceLifecycleCounts(db),
+  ]);
 
   return (
     <>
@@ -23,9 +35,28 @@ export default async function ServicesPage() {
         subtitle={`${services.length} ${ar.services.count}`}
         actions={<ServiceFormDialog />}
       />
+      <div className="mb-4">
+        <LifecycleTabs basePath="/services" currentView={view} counts={counts} />
+      </div>
       <Card className="overflow-hidden">
         {services.length === 0 ? (
-          <EmptyState title={ar.services.title} text={ar.services.emptyText} action={<ServiceFormDialog />} />
+          <EmptyState
+            title={
+              view === "archived"
+                ? ar.lifecycle.tabs.archived
+                : view === "trash"
+                  ? ar.lifecycle.tabs.trash
+                  : ar.services.title
+            }
+            text={
+              view === "archived"
+                ? ar.lifecycle.emptyArchived
+                : view === "trash"
+                  ? ar.lifecycle.emptyTrash
+                  : ar.services.emptyText
+            }
+            action={view === "active" ? <ServiceFormDialog /> : undefined}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -60,7 +91,20 @@ export default async function ServicesPage() {
                     key={service.id}
                     className={`border-b border-line last:border-0 hover:bg-subtle/60 ${service.active ? "" : "text-muted"}`}
                   >
-                    <td className="px-4 py-3 align-middle font-medium text-ink">{service.name}</td>
+                    <td className="px-4 py-3 align-middle font-medium text-ink">
+                      <span className="inline-flex items-center gap-2">
+                        {service.name}
+                        {service.deletedAt ? (
+                          <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                            {ar.lifecycle.badges.trashed}
+                          </span>
+                        ) : service.archivedAt ? (
+                          <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+                            {ar.lifecycle.badges.archived}
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 align-middle">
                       <span className="rounded-md bg-subtle border border-line px-2 py-0.5 text-xs">
                         {service.category}
@@ -83,22 +127,33 @@ export default async function ServicesPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 align-middle">
-                      <ServiceActiveToggle id={service.id} name={service.name} active={service.active} />
+                      {view === "active" ? (
+                        <ServiceActiveToggle id={service.id} name={service.name} active={service.active} />
+                      ) : (
+                        <span className="text-xs text-muted">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 align-middle">
                       <div className="flex items-center justify-end gap-1">
-                        <ServiceFormDialog
-                          initial={{
-                            id: service.id,
-                            name: service.name,
-                            category: service.category,
-                            price: service.price,
-                            durationMinutes: service.durationMinutes,
-                            isAssessment: service.isAssessment,
-                            active: service.active,
-                          }}
+                        {view === "active" ? (
+                          <ServiceFormDialog
+                            initial={{
+                              id: service.id,
+                              name: service.name,
+                              category: service.category,
+                              price: service.price,
+                              durationMinutes: service.durationMinutes,
+                              isAssessment: service.isAssessment,
+                              active: service.active,
+                            }}
+                          />
+                        ) : null}
+                        <LifecycleRowActions
+                          entityKind="service"
+                          entityId={service.id}
+                          entityName={service.name}
+                          state={service.deletedAt ? "trash" : service.archivedAt ? "archived" : "active"}
                         />
-                        <ArchiveServiceButton id={service.id} />
                       </div>
                     </td>
                   </tr>

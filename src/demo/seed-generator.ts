@@ -93,8 +93,10 @@ export function generateDemoDataset(seed: number = DEMO_SEED): DemoDataset {
     { key: "sv-child", name: "جلسة دعم نفسي للأطفال", category: "تعديل سلوك", price: "250.00", durationMinutes: 45, isAssessment: false, active: true },
     { key: "sv-family", name: "جلسة دعم وإرشاد أسري", category: "دعم أسري", price: "350.00", durationMinutes: 60, isAssessment: false, active: true },
     { key: "sv-marital", name: "جلسة علاج زواجي", category: "علاج زواجي", price: "500.00", durationMinutes: 60, isAssessment: false, active: true },
-    { key: "sv-iq", name: "اختبار ذكاء (ستانفورد بينيه)", category: "اختبارات", price: "600.00", durationMinutes: 90, isAssessment: true, active: true },
-    { key: "sv-adhd", name: "مقياس تقييم فرط الحركة وتشتت الانتباه", category: "اختبارات", price: "450.00", durationMinutes: 60, isAssessment: true, active: true },
+    { key: "sv-iq", name: "اختبار ذكاء (ستانفورد بينيه)", category: "اختبارات", price: "600.00", durationMinutes: 90, isAssessment: true, active: true, lifecycle: "active" },
+    { key: "sv-adhd", name: "مقياس تقييم فرط الحركة وتشتت الانتباه", category: "اختبارات", price: "450.00", durationMinutes: 60, isAssessment: true, active: true, lifecycle: "active" },
+    { key: "sv-arch-1", name: "تقييم صعوبات تعلم (إصدار سابق)", category: "اختبارات", price: "400.00", durationMinutes: 60, isAssessment: true, active: false, lifecycle: "archived", lifecycleReason: "تم استبداله بالبرنامج الجديد" },
+    { key: "sv-trash-1", name: "ورشة جماعية تجريبية ملغاة", category: "دعم أسري", price: "150.00", durationMinutes: 60, isAssessment: false, active: false, lifecycle: "trash", lifecycleReason: "خدمة لم تُفعّل" },
   ];
 
   // 6 specialists with distinct fixed shares for shared services (e.g. sv-behavior: 130 vs 150)
@@ -185,6 +187,22 @@ export function generateDemoDataset(seed: number = DEMO_SEED): DemoDataset {
         { serviceKey: "sv-adhd", specialistShare: "260.00" },
       ],
       hours: makeStandardHours("11:00", "21:00"),
+    },
+    {
+      key: "sp-arch-1",
+      name: "د. هاني عبد المجيد",
+      specialty: "استشاري طب نفسي (سابق)",
+      phone: "01000000907",
+      email: "dr.hany@bousla.demo",
+      color: "#64748B",
+      active: false,
+      lifecycle: "archived",
+      lifecycleReason: "انتقل لفرع آخر مع الاحتفاظ بكشف حسابه",
+      services: [
+        { serviceKey: "sv-psych", specialistShare: "260.00" },
+        { serviceKey: "sv-arch-1", specialistShare: "240.00" },
+      ],
+      hours: makeStandardHours("12:00", "18:00"),
     },
   ];
 
@@ -638,6 +656,140 @@ export function generateDemoDataset(seed: number = DEMO_SEED): DemoDataset {
   addPayment({ clientKey: "cl-016", amount: "450.00", method: "cash", kind: "deposit", daysFromToday: 0, time: "11:40", note: "سداد نقدي بالاستقبال" });
 
   // =========================================================================
+  // 7b. LIFECYCLE STAR EXAMPLES (3 archived clients, 2 trashed, 1 anonymized,
+  //     1 voided payment, 1 archived specialist with history, 1 archived service)
+  // =========================================================================
+  const lifecycleClients: DemoClient[] = [
+    {
+      key: "cl-arch-1",
+      fullName: "حسام الدين إبراهيم (مؤرشف برصيد)",
+      phone: "01000000801",
+      dateOfBirth: "1989-04-12",
+      gender: "male",
+      isChild: false,
+      caseSummary: "أنهى خطة العلاج مؤقتًا وله رصيد دائن متبقٍ قدره 440 ج.م.",
+      referralSource: "الموقع",
+      defaultDiscount: "0.00",
+      status: "inactive",
+      lifecycle: "archived",
+      lifecycleReason: "إيقاف مؤقت للسفر مع بقاء الرصيد",
+      registeredDaysFromToday: -90,
+      careLinks: [{ specialistKey: "sp-arch-1", startedDaysFromToday: -90, endedDaysFromToday: -30 }],
+      related: [],
+    },
+    {
+      key: "cl-arch-2",
+      fullName: "رانيا سامي الشرقاوي",
+      phone: "01000000802",
+      dateOfBirth: "1992-09-20",
+      gender: "female",
+      isChild: false,
+      caseSummary: "أكملت جلسات الدعم الأسري بنجاح وتمت أرشفة الملف.",
+      referralSource: "ترشيح صديق",
+      defaultDiscount: "0.00",
+      status: "inactive",
+      lifecycle: "archived",
+      lifecycleReason: "اكتمال الخطة العلاجية",
+      registeredDaysFromToday: -100,
+      careLinks: [{ specialistKey: "sp-5", startedDaysFromToday: -100, endedDaysFromToday: -40 }],
+      related: [],
+    },
+    {
+      key: "cl-arch-3",
+      fullName: "أشرف عادل منصور",
+      phone: "01000000803",
+      dateOfBirth: "1985-11-05",
+      gender: "male",
+      isChild: false,
+      caseSummary: "توقف عن المتابعة بعد جلستين.",
+      referralSource: "فيسبوك",
+      defaultDiscount: "0.00",
+      status: "inactive",
+      lifecycle: "archived",
+      lifecycleReason: "عدم استكمال الجلسات",
+      registeredDaysFromToday: -80,
+      careLinks: [{ specialistKey: "sp-1", startedDaysFromToday: -80, endedDaysFromToday: -45 }],
+      related: [],
+    },
+    {
+      key: "cl-trash-empty",
+      fullName: "حساب مكرر بدون سجل",
+      phone: "01000000804",
+      dateOfBirth: null,
+      gender: "male",
+      isChild: false,
+      caseSummary: "تم تسجيله بالخطأ دون أي مواعيد أو مدفوعات.",
+      referralSource: null,
+      defaultDiscount: "0.00",
+      status: "inactive",
+      lifecycle: "trash",
+      lifecycleReason: "إدخال مكرر بدون سجل",
+      registeredDaysFromToday: -5,
+      careLinks: [],
+      related: [],
+    },
+    {
+      key: "cl-trash-hist",
+      fullName: "محمود جلال (محذوف بسجل)",
+      phone: "01000000805",
+      dateOfBirth: "1991-02-14",
+      gender: "male",
+      isChild: false,
+      caseSummary: "حضر جلسة واحدة ثم نُقل إلى المحذوفات.",
+      referralSource: null,
+      defaultDiscount: "0.00",
+      status: "inactive",
+      lifecycle: "trash",
+      lifecycleReason: "نقل إلى المحذوفات بناءً على طلب المراجعة",
+      registeredDaysFromToday: -40,
+      careLinks: [{ specialistKey: "sp-2", startedDaysFromToday: -40, endedDaysFromToday: -25 }],
+      related: [],
+    },
+    {
+      key: "cl-anon-1",
+      fullName: "عميل سابق تم مسح بياناته",
+      phone: "01000000806",
+      dateOfBirth: "1990-01-01",
+      gender: "female",
+      isChild: false,
+      caseSummary: "سيتم مسح هذه البيانات تلقائيًا عند التحميل مع الحفاظ على السجل المالي.",
+      referralSource: "إحالة",
+      defaultDiscount: "0.00",
+      status: "inactive",
+      lifecycle: "anonymized",
+      lifecycleReason: "طلب مسح البيانات الشخصية",
+      registeredDaysFromToday: -95,
+      careLinks: [{ specialistKey: "sp-arch-1", startedDaysFromToday: -95, endedDaysFromToday: -60 }],
+      related: [],
+    },
+  ];
+  clients.push(...lifecycleClients);
+
+  // History for archived/trashed/anonymized clients + archived specialist & service
+  addPayment({ clientKey: "cl-arch-1", amount: "890.00", method: "instapay", kind: "deposit", daysFromToday: -75, time: "12:00", note: "دفعة مقدمة قبل الأرشفة" });
+  addAppt({ clientKey: "cl-arch-1", specialistKey: "sp-arch-1", serviceKey: "sv-psych", daysFromToday: -70, time: "13:00", status: "attended", notes: "جلسة مع الأخصائي المؤرشف" });
+  addPayment({ clientKey: "cl-arch-2", amount: "350.00", method: "cash", kind: "deposit", daysFromToday: -65, time: "12:30", note: "سداد جلسة" });
+  addAppt({ clientKey: "cl-arch-2", specialistKey: "sp-5", serviceKey: "sv-family", daysFromToday: -64, time: "14:00", status: "attended", notes: "جلسة إرشاد أسري" });
+  addPayment({ clientKey: "cl-trash-hist", amount: "300.00", method: "cash", kind: "deposit", daysFromToday: -32, time: "12:00", note: "سداد جلسة" });
+  addAppt({ clientKey: "cl-trash-hist", specialistKey: "sp-2", serviceKey: "sv-cbt", daysFromToday: -30, time: "15:00", status: "attended", notes: "جلسة واحدة" });
+  addPayment({ clientKey: "cl-anon-1", amount: "400.00", method: "vodafone_cash", kind: "deposit", daysFromToday: -85, time: "11:00", note: "سداد تقييم" });
+  addAppt({ clientKey: "cl-anon-1", specialistKey: "sp-arch-1", serviceKey: "sv-arch-1", daysFromToday: -82, time: "14:00", status: "attended", notes: "تقييم بالخدمة المؤرشفة" });
+
+  // Voided payment on Star Client B (300 EGP instapay voided -> net effect 0, Star Client B stays 1600.00!)
+  payments.push({
+    key: "pay-void-1",
+    clientKey: "cl-star-b",
+    amount: "300.00",
+    method: "instapay",
+    kind: "deposit",
+    restrictedSpecialistKey: null,
+    daysFromToday: -5,
+    time: "14:20",
+    note: "دفعة مكررة بالخطأ",
+    voidReason: "تكرار إدخال بالخطأ",
+  });
+
+  // =========================================================================
   // 8. BACKGROUND HISTORY FOR THE OTHER 33 CLIENTS (4 months history + upcoming)
   // =========================================================================
   const methods = ["cash", "vodafone_cash", "instapay"] as const;
@@ -784,6 +936,7 @@ export function generateDemoDataset(seed: number = DEMO_SEED): DemoDataset {
     { key: "po-4", specialistKey: "sp-4", amount: "1000.00", method: "instapay", daysFromToday: -12, time: "16:30", periodFromDays: -45, periodToDays: -13, note: "دفعة مستحقات التخاطب" },
     { key: "po-5", specialistKey: "sp-5", amount: "1200.00", method: "vodafone_cash", daysFromToday: -11, time: "17:00", periodFromDays: -45, periodToDays: -12, note: "دفعة مستحقات الإرشاد الأسري" },
     { key: "po-6", specialistKey: "sp-6", amount: "1600.00", method: "instapay", daysFromToday: -9, time: "18:30", periodFromDays: -45, periodToDays: -10, note: "دفعة مستحقات العلاج الزواجي والاختبارات" },
+    { key: "po-void-1", specialistKey: "sp-1", amount: "500.00", method: "cash", daysFromToday: -6, time: "19:00", periodFromDays: -30, periodToDays: -7, note: "دفعة مسجلة بالخطأ", voidReason: "خطأ في قيمة الدفعة" },
   ];
 
   // =========================================================================

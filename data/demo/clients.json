@@ -11,6 +11,7 @@
     "referralSource": "ترشيح طبيب",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -118,
     "careLinks": [
       {
@@ -49,6 +50,7 @@
     "defaultDiscount": "20.00",
     "discountReason": "خصم التزام بخطة 10 جلسات",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -35,
     "careLinks": [
       {
@@ -71,6 +73,7 @@
     "referralSource": "صديق",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -45,
     "careLinks": [
       {
@@ -93,6 +96,7 @@
     "referralSource": "بحث جوجل",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -30,
     "careLinks": [
       {
@@ -118,6 +122,7 @@
     "referralSource": "المدرسة",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -65,
     "careLinks": [
       {
@@ -150,6 +155,7 @@
     "referralSource": "ترشيح أسرة",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -50,
     "careLinks": [
       {
@@ -177,6 +183,7 @@
     "referralSource": "ترشيح أسرة",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -50,
     "careLinks": [
       {
@@ -209,6 +216,7 @@
     "referralSource": "ترشيح طبيب",
     "defaultDiscount": "0.00",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -735,
     "careLinks": [
       {
@@ -249,6 +257,7 @@
     "referralSource": "بحث جوجل",
     "defaultDiscount": "0.00",
     "status": "new",
+    "lifecycle": "active",
     "registeredDaysFromToday": 0,
     "careLinks": [],
     "related": []
@@ -269,6 +278,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -106,
     "careLinks": [
       {
@@ -295,6 +305,7 @@
     "defaultDiscount": "30.00",
     "discountReason": "خصم طالب",
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -69,
     "careLinks": [
       {
@@ -321,6 +332,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -52,
     "careLinks": [
       {
@@ -347,6 +359,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -27,
     "careLinks": [
       {
@@ -373,6 +386,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -54,
     "careLinks": [
       {
@@ -399,6 +413,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -109,
     "careLinks": [
       {
@@ -425,6 +440,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -73,
     "careLinks": [
       {
@@ -451,6 +467,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -59,
     "careLinks": [
       {
@@ -477,6 +494,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -75,
     "careLinks": [
       {
@@ -503,6 +521,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -47,
     "careLinks": [
       {
@@ -529,6 +548,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -59,
     "careLinks": [
       {
@@ -555,6 +575,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -85,
     "careLinks": [
       {
@@ -581,6 +602,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -89,
     "careLinks": [
       {
@@ -607,6 +629,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -47,
     "careLinks": [
       {
@@ -633,6 +656,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -51,
     "careLinks": [
       {
@@ -659,6 +683,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -95,
     "careLinks": [
       {
@@ -685,6 +710,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -85,
     "careLinks": [
       {
@@ -711,6 +737,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -94,
     "careLinks": [
       {
@@ -737,6 +764,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -93,
     "careLinks": [
       {
@@ -763,6 +791,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -56,
     "careLinks": [
       {
@@ -789,6 +818,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -104,
     "careLinks": [
       {
@@ -815,6 +845,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -21,
     "careLinks": [
       {
@@ -841,6 +872,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -53,
     "careLinks": [
       {
@@ -867,6 +899,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -51,
     "careLinks": [
       {
@@ -893,6 +926,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "new",
+    "lifecycle": "active",
     "registeredDaysFromToday": -2,
     "careLinks": [
       {
@@ -919,6 +953,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "new",
+    "lifecycle": "active",
     "registeredDaysFromToday": -3,
     "careLinks": [
       {
@@ -945,6 +980,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "new",
+    "lifecycle": "active",
     "registeredDaysFromToday": -4,
     "careLinks": [
       {
@@ -971,6 +1007,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "new",
+    "lifecycle": "active",
     "registeredDaysFromToday": -5,
     "careLinks": [
       {
@@ -997,6 +1034,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "inactive",
+    "lifecycle": "active",
     "registeredDaysFromToday": -69,
     "careLinks": [
       {
@@ -1023,6 +1061,7 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "inactive",
+    "lifecycle": "active",
     "registeredDaysFromToday": -27,
     "careLinks": [
       {
@@ -1049,12 +1088,145 @@
     "defaultDiscount": "0.00",
     "discountReason": null,
     "status": "active",
+    "lifecycle": "active",
     "registeredDaysFromToday": -22,
     "careLinks": [
       {
         "specialistKey": "sp-6",
         "startedDaysFromToday": -22,
         "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-arch-1",
+    "fullName": "حسام الدين إبراهيم (مؤرشف برصيد)",
+    "phone": "01000000801",
+    "dateOfBirth": "1989-04-12",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "أنهى خطة العلاج مؤقتًا وله رصيد دائن متبقٍ قدره 440 ج.م.",
+    "referralSource": "الموقع",
+    "defaultDiscount": "0.00",
+    "status": "inactive",
+    "lifecycle": "archived",
+    "lifecycleReason": "إيقاف مؤقت للسفر مع بقاء الرصيد",
+    "registeredDaysFromToday": -90,
+    "careLinks": [
+      {
+        "specialistKey": "sp-arch-1",
+        "startedDaysFromToday": -90,
+        "endedDaysFromToday": -30
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-arch-2",
+    "fullName": "رانيا سامي الشرقاوي",
+    "phone": "01000000802",
+    "dateOfBirth": "1992-09-20",
+    "gender": "female",
+    "isChild": false,
+    "caseSummary": "أكملت جلسات الدعم الأسري بنجاح وتمت أرشفة الملف.",
+    "referralSource": "ترشيح صديق",
+    "defaultDiscount": "0.00",
+    "status": "inactive",
+    "lifecycle": "archived",
+    "lifecycleReason": "اكتمال الخطة العلاجية",
+    "registeredDaysFromToday": -100,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -100,
+        "endedDaysFromToday": -40
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-arch-3",
+    "fullName": "أشرف عادل منصور",
+    "phone": "01000000803",
+    "dateOfBirth": "1985-11-05",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "توقف عن المتابعة بعد جلستين.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "status": "inactive",
+    "lifecycle": "archived",
+    "lifecycleReason": "عدم استكمال الجلسات",
+    "registeredDaysFromToday": -80,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -80,
+        "endedDaysFromToday": -45
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-trash-empty",
+    "fullName": "حساب مكرر بدون سجل",
+    "phone": "01000000804",
+    "dateOfBirth": null,
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "تم تسجيله بالخطأ دون أي مواعيد أو مدفوعات.",
+    "referralSource": null,
+    "defaultDiscount": "0.00",
+    "status": "inactive",
+    "lifecycle": "trash",
+    "lifecycleReason": "إدخال مكرر بدون سجل",
+    "registeredDaysFromToday": -5,
+    "careLinks": [],
+    "related": []
+  },
+  {
+    "key": "cl-trash-hist",
+    "fullName": "محمود جلال (محذوف بسجل)",
+    "phone": "01000000805",
+    "dateOfBirth": "1991-02-14",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "حضر جلسة واحدة ثم نُقل إلى المحذوفات.",
+    "referralSource": null,
+    "defaultDiscount": "0.00",
+    "status": "inactive",
+    "lifecycle": "trash",
+    "lifecycleReason": "نقل إلى المحذوفات بناءً على طلب المراجعة",
+    "registeredDaysFromToday": -40,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -40,
+        "endedDaysFromToday": -25
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-anon-1",
+    "fullName": "عميل سابق تم مسح بياناته",
+    "phone": "01000000806",
+    "dateOfBirth": "1990-01-01",
+    "gender": "female",
+    "isChild": false,
+    "caseSummary": "سيتم مسح هذه البيانات تلقائيًا عند التحميل مع الحفاظ على السجل المالي.",
+    "referralSource": "إحالة",
+    "defaultDiscount": "0.00",
+    "status": "inactive",
+    "lifecycle": "anonymized",
+    "lifecycleReason": "طلب مسح البيانات الشخصية",
+    "registeredDaysFromToday": -95,
+    "careLinks": [
+      {
+        "specialistKey": "sp-arch-1",
+        "startedDaysFromToday": -95,
+        "endedDaysFromToday": -60
       }
     ],
     "related": []

@@ -95,6 +95,13 @@ The approved UI lives in `docs/index-v3/`. **Before building any screen, open th
 - **Reduced motion:** All animations (`.bousla-skeleton`, `.bousla-spin`, `.bousla-progress-bar`) stop cleanly under `prefers-reduced-motion: reduce`.
 - **Testing slow states locally:** Set `SLOW_MODE_MS=600` in dev or local demo mode (`src/lib/slow-mode.ts`). Production (`APP_ENV=production`, Cloudflare Workers, or non-demo `NODE_ENV=production`) unconditionally ignores `SLOW_MODE_MS` (verified by `tests/unit/slow-mode.test.ts`).
 
+## Archive and Delete Conventions
+- **Three-level lifecycle:** `active` → `archived` (`archived_at`) → `trash` (`deleted_at`) → `purged` (hard-delete only when zero history) or `anonymized` (clients with history: all PII, files, notes, and audit summaries wiped while sessions, payments, and `ledger_entries` remain intact).
+- **Financial immutability:** Payments, specialist payouts, sessions, and `ledger_entries` are NEVER hard-deleted. Use `void_payment` (appends a `reversal` ledger entry) and `void_payout` (sets `voided_at`/`void_reason`).
+- **Atomic SQL functions:** All multi-table lifecycle operations live in migration `0013_lifecycle_functions.sql` (`archive_*`, `trash_*`, `restore_*`, `purge_or_anonymize_client`, `purge_specialist`, `purge_service`, `void_payment`, `void_payout`, `delete_appointment`) and are invoked via `src/server/actions/lifecycle.ts` (`withStaffAction` + `writeAudit`).
+- **Active-by-default queries:** All list, picker, search, dashboard, and follow-up queries default to `view = "active"` (`archived_at IS NULL AND deleted_at IS NULL AND anonymized_at IS NULL`). Historical reports and statements still resolve archived/trashed/anonymized names so money reconciles.
+- **UI primitives:** Use `LifecycleTabs`, `LifecycleRowActions`, `LifecycleActionDialog`, and `VoidPaymentButton`/`VoidPayoutButton` (`src/components/domain/`). Every archive/trash action shows a `"تراجع"` undo toast; every permanent delete/anonymize requires typed confirmation (`"حذف نهائي"` or entity name).
+
 ## Security and Privacy
 - Sensitive mental-health data. Authenticated access only. No public R2 bucket, no public URLs for files.
 - Never log client names, phones, notes, or tokens.

@@ -1,19 +1,37 @@
 "use client";
 
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ar } from "@/lib/i18n/ar";
 
 type ToastVariant = "success" | "error" | "info";
-type ToastItem = { id: number; message: string; variant: ToastVariant };
+export type ToastOptions = {
+  actionLabel?: string;
+  onAction?: () => void | Promise<void>;
+  durationMs?: number;
+};
+
+type ToastItem = {
+  id: number;
+  message: string;
+  variant: ToastVariant;
+  actionLabel?: string;
+  onAction?: () => void | Promise<void>;
+};
 
 const TOAST_EVENT = "bousla:toast";
 
 /** Trigger a polite Arabic toast from any client component without Context re-renders. */
-export function showToast(message: string, variant: ToastVariant = "success"): void {
+export function showToast(
+  message: string,
+  variant: ToastVariant = "success",
+  options?: ToastOptions,
+): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { message, variant } }));
+  window.dispatchEvent(
+    new CustomEvent(TOAST_EVENT, { detail: { message, variant, ...options } }),
+  );
 }
 
 export function ToastHost() {
@@ -22,14 +40,29 @@ export function ToastHost() {
   useEffect(() => {
     let seq = 1;
     function onToast(event: Event) {
-      const detail = (event as CustomEvent<{ message: string; variant?: ToastVariant }>).detail;
+      const detail = (
+        event as CustomEvent<{
+          message: string;
+          variant?: ToastVariant;
+          actionLabel?: string;
+          onAction?: () => void | Promise<void>;
+          durationMs?: number;
+        }>
+      ).detail;
       if (!detail?.message) return;
       const id = seq++;
-      const item: ToastItem = { id, message: detail.message, variant: detail.variant ?? "success" };
+      const item: ToastItem = {
+        id,
+        message: detail.message,
+        variant: detail.variant ?? "success",
+        actionLabel: detail.actionLabel,
+        onAction: detail.onAction,
+      };
       setToasts((prev) => [...prev.slice(-2), item]);
+      const ttl = detail.durationMs ?? (detail.onAction ? 6500 : 3600);
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3600);
+      }, ttl);
     }
 
     window.addEventListener(TOAST_EVENT, onToast);
@@ -61,6 +94,20 @@ export function ToastHost() {
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
           )}
           <span className="flex-1">{t.message}</span>
+          {t.actionLabel && t.onAction ? (
+            <button
+              type="button"
+              data-testid="bousla-toast-undo"
+              onClick={() => {
+                const fn = t.onAction;
+                setToasts((prev) => prev.filter((x) => x.id !== t.id));
+                void fn?.();
+              }}
+              className="shrink-0 rounded-md bg-white/80 px-2.5 py-1 text-xs font-semibold text-primary-700 hover:bg-white border border-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              {t.actionLabel}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}

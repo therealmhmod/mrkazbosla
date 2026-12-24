@@ -64,5 +64,17 @@
     "periodFromDays": -45,
     "periodToDays": -10,
     "note": "دفعة مستحقات العلاج الزواجي والاختبارات"
+  },
+  {
+    "key": "po-void-1",
+    "specialistKey": "sp-1",
+    "amount": "500.00",
+    "method": "cash",
+    "daysFromToday": -6,
+    "time": "19:00",
+    "periodFromDays": -30,
+    "periodToDays": -7,
+    "note": "دفعة مسجلة بالخطأ",
+    "voidReason": "خطأ في قيمة الدفعة"
   }
 ]

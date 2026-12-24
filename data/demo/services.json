@@ -6,7 +6,8 @@
     "price": "450.00",
     "durationMinutes": 45,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-intake",
@@ -15,7 +16,8 @@
     "price": "300.00",
     "durationMinutes": 30,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-behavior",
@@ -24,7 +26,8 @@
     "price": "220.00",
     "durationMinutes": 60,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-cbt",
@@ -33,7 +36,8 @@
     "price": "300.00",
     "durationMinutes": 60,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-speech",
@@ -42,7 +46,8 @@
     "price": "250.00",
     "durationMinutes": 45,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-child",
@@ -51,7 +56,8 @@
     "price": "250.00",
     "durationMinutes": 45,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-family",
@@ -60,7 +66,8 @@
     "price": "350.00",
     "durationMinutes": 60,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-marital",
@@ -69,7 +76,8 @@
     "price": "500.00",
     "durationMinutes": 60,
     "isAssessment": false,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-iq",
@@ -78,7 +86,8 @@
     "price": "600.00",
     "durationMinutes": 90,
     "isAssessment": true,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
   },
   {
     "key": "sv-adhd",
@@ -87,6 +96,29 @@
     "price": "450.00",
     "durationMinutes": 60,
     "isAssessment": true,
-    "active": true
+    "active": true,
+    "lifecycle": "active"
+  },
+  {
+    "key": "sv-arch-1",
+    "name": "تقييم صعوبات تعلم (إصدار سابق)",
+    "category": "اختبارات",
+    "price": "400.00",
+    "durationMinutes": 60,
+    "isAssessment": true,
+    "active": false,
+    "lifecycle": "archived",
+    "lifecycleReason": "تم استبداله بالبرنامج الجديد"
+  },
+  {
+    "key": "sv-trash-1",
+    "name": "ورشة جماعية تجريبية ملغاة",
+    "category": "دعم أسري",
+    "price": "150.00",
+    "durationMinutes": 60,
+    "isAssessment": false,
+    "active": false,
+    "lifecycle": "trash",
+    "lifecycleReason": "خدمة لم تُفعّل"
   }
 ]

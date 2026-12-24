@@ -7,6 +7,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Avatar } from "@/components/domain/avatar";
 import { Phone } from "@/components/domain/format";
 import { showToast } from "@/components/domain/toast-provider";
+import { DeleteFollowupButton } from "@/components/domain/void-and-delete-buttons";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -108,10 +109,13 @@ export function FollowupCard({
               </p>
             </div>
           </div>
-          <StatusChip
-            statusKey={status}
-            label={ar.statusLabels[status as keyof typeof ar.statusLabels] ?? status}
-          />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <StatusChip
+              statusKey={status}
+              label={ar.statusLabels[status as keyof typeof ar.statusLabels] ?? status}
+            />
+            <DeleteFollowupButton followupId={item.id} />
+          </div>
         </div>
 
         <p className="text-sm text-muted">

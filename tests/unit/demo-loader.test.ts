@@ -40,9 +40,9 @@ describe("demo seed determinism & relative dates", () => {
     const a = generateDemoDataset(DEMO_SEED);
     const b = generateDemoDataset(DEMO_SEED);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(a.specialists).toHaveLength(6);
-    expect(a.services).toHaveLength(10);
-    expect(a.clients).toHaveLength(40);
+    expect(a.specialists).toHaveLength(7);
+    expect(a.services).toHaveLength(12);
+    expect(a.clients).toHaveLength(46);
   });
 
   it("computes relative Cairo dates and Saturday week starts accurately", () => {
@@ -77,8 +77,8 @@ describe("demo loader, star client balances, and idempotency", () => {
     });
 
     expect(report.ok).toBe(true);
-    expect(report.clientsChecked).toBe(40);
-    expect(report.specialistsChecked).toBe(6);
+    expect(report.clientsChecked).toBe(46);
+    expect(report.specialistsChecked).toBe(7);
     expect(report.assessmentsChecked).toBe(2);
     expect(report.sessionsChecked).toBeGreaterThanOrEqual(140);
 
@@ -131,7 +131,7 @@ describe("demo loader, star client balances, and idempotency", () => {
     holder.migrated = false;
     await ensureDemoDbReady();
     const afterReconcile = await reconcileDemoDb(holder.db);
-    expect(afterReconcile.clientsChecked).toBe(40);
+    expect(afterReconcile.clientsChecked).toBe(46);
     expect(afterReconcile.sessionsChecked).toBe(report.sessionsChecked);
   }, 20_000);
 });

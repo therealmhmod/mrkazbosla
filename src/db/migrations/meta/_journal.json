@@ -85,6 +85,20 @@
       "when": 1797970000000,
       "tag": "0011_assessment_files",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797980000000,
+      "tag": "0012_lifecycle_columns_and_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797980001000,
+      "tag": "0013_lifecycle_functions",
+      "breakpoints": true
     }
   ]
 }

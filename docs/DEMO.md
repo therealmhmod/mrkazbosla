@@ -73,14 +73,14 @@ $env:DEMO_LATENCY_MS = "600"; npm run demo
 
 The source of truth for the demo is the human-editable JSON folder `data/demo/`:
 
-- `data/demo/specialists.json` — 6 specialists, their fixed per-service shares, and weekly working hours
-- `data/demo/services.json` — 10 services (psychiatry, behavior, speech, family, marital, IQ & ADHD assessments)
-- `data/demo/clients.json` — 40 fake clients (including Star Clients A–G, children with guardians, linked couples)
-- `data/demo/appointments.json` — ~182 appointments (4 months history, 7 today, recurring weekly series, 2 weeks ahead)
-- `data/demo/payments.json` — deposits, session payments, restricted deposits, and today's cash/Vodafone Cash/InstaPay split
+- `data/demo/specialists.json` — 7 specialists (6 active + 1 archived with history: `د. هاني عبد المجيد`), their fixed per-service shares, and weekly working hours
+- `data/demo/services.json` — 12 services (10 active + 1 archived + 1 in trash)
+- `data/demo/clients.json` — 46 fake clients (including Star Clients A–G, Heavy Timeline client, Empty Timeline client, 3 archived clients including 1 with a balance, 2 trashed clients — one without history and one with history — and 1 anonymized client)
+- `data/demo/appointments.json` — ~180 appointments (4 months history, 7 today, recurring weekly series, 2 weeks ahead)
+- `data/demo/payments.json` — deposits, session payments, restricted deposits, 1 voided payment (`pay-void-1` on Star Client B), and today's cash/Vodafone Cash/InstaPay split
 - `data/demo/followups.json` — current week's follow-ups (`pending`, `done`, `no_answer`, `postponed`)
 - `data/demo/assessments.json` + `data/demo/files/` — IQ & ADHD assessment reports with placeholder PDF attachments
-- `data/demo/payouts.json` — partial payouts for each specialist
+- `data/demo/payouts.json` — partial payouts for each specialist plus 1 voided payout (`po-void-1` on `د. طارق المنشاوي`)
 - `data/demo/audit.json` — recent audit log entries
 - `data/demo/settings.json` — center name, fake center phone, follow-up delay, WhatsApp template
 

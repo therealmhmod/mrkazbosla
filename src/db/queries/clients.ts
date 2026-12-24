@@ -3,7 +3,9 @@ import "server-only";
 import { and, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { clientSpecialistLinks, clients, specialists, type Db } from "@/db";
+import { clientViewCondition } from "@/db/queries/lifecycle";
 import { normalizeArabic } from "@/lib/arabic";
+import type { LifecycleView } from "@/lib/validators/lifecycle";
 
 export type ClientRow = typeof clients.$inferSelect;
 
@@ -13,6 +15,7 @@ export type ClientListFilters = {
   specialistId?: string;
   owingOnly?: boolean;
   includeArchived?: boolean;
+  view?: LifecycleView;
   page?: number;
   pageSize?: number;
 };
@@ -22,7 +25,10 @@ export async function listClients(db: Db, filters: ClientListFilters = {}) {
   const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
 
   const conditions = [];
-  if (!filters.includeArchived) conditions.push(isNull(clients.archivedAt));
+  const effectiveView: LifecycleView =
+    filters.view ?? (filters.includeArchived ? "all" : "active");
+  const viewCond = clientViewCondition(effectiveView);
+  if (viewCond) conditions.push(viewCond);
   if (filters.owingOnly) {
     conditions.push(
       sql`${clients.id} IN (SELECT client_id FROM client_balances WHERE balance < 0)`,
@@ -104,17 +110,26 @@ export async function getOngoingSpecialistsByClient(db: Db, clientIds: string[])
   return map;
 }
 
-export async function searchClientsByNameOrPhone(db: Db, query: string, limit = 10) {
+export async function searchClientsByNameOrPhone(
+  db: Db,
+  query: string,
+  limit = 10,
+  options: { includeArchived?: boolean } = {},
+) {
   const q = query.trim();
   if (!q) return [];
   const norm = normalizeArabic(q);
   const like = `%${norm}%`;
+  const lifecycleConditions = [isNull(clients.deletedAt), isNull(clients.anonymizedAt)];
+  if (!options.includeArchived) {
+    lifecycleConditions.push(isNull(clients.archivedAt));
+  }
   return db
     .select()
     .from(clients)
     .where(
       and(
-        isNull(clients.archivedAt),
+        ...lifecycleConditions,
         or(sql`clients.full_name_normalized ILIKE ${like}`, ilike(clients.phone, like)),
       ),
     )

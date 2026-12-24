@@ -149,10 +149,22 @@ export default async function FinancePage({
                     <tr key={r.payment.id} className="border-b border-line last:border-0">
                       <td className="px-4 py-3 align-middle"><span dir="ltr">{formatTimeCairo(r.payment.paidAt)}</span></td>
                       <td className="px-4 py-3 align-middle font-medium text-ink">{r.clientName}</td>
-                      <td className="px-4 py-3 align-middle">{ar.billing.kinds[r.payment.kind as keyof typeof ar.billing.kinds]}</td>
+                      <td className="px-4 py-3 align-middle">
+                        <span className="inline-flex items-center gap-1.5">
+                          {ar.billing.kinds[r.payment.kind as keyof typeof ar.billing.kinds]}
+                          {r.payment.voidedAt ? (
+                            <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                              {ar.lifecycle.badges.voided}
+                            </span>
+                          ) : null}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 align-middle text-muted">{methodLabel(r.payment.method)}</td>
                       <td className="px-4 py-3 align-middle font-semibold">
-                        <Money piasters={parseToPiasters(r.payment.amount)} />
+                        <Money
+                          piasters={parseToPiasters(r.payment.amount)}
+                          className={r.payment.voidedAt ? "line-through text-muted" : undefined}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -246,7 +258,12 @@ export default async function FinancePage({
                         <td className="px-4 py-3 align-middle">
                           <Link href={`/clients/${r.clientId}?tab=payments`} className="flex items-center gap-3 font-medium text-ink hover:text-primary-700">
                             <Avatar name={r.fullName} />
-                            {r.fullName}
+                            <span>{r.fullName}</span>
+                            {r.isArchived ? (
+                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+                                {ar.lifecycle.badges.archived}
+                              </span>
+                            ) : null}
                           </Link>
                         </td>
                         <td className="px-4 py-3 align-middle text-muted"><Phone value={r.phone} /></td>

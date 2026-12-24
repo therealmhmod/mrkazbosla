@@ -89,7 +89,12 @@ export async function archiveClient(raw: unknown): Promise<ActionResult<{ id: st
   return withStaffAction(idInputSchema, raw, async (input, { user, db }) => {
     const [row] = await db
       .update(clients)
-      .set({ archivedAt: new Date(), status: "inactive", updatedAt: new Date() })
+      .set({
+        archivedAt: new Date(),
+        archivedBy: user.id,
+        status: "inactive",
+        updatedAt: new Date(),
+      })
       .where(eq(clients.id, input.id))
       .returning({ id: clients.id });
     if (!row) throw new ActionError(ar.actionErrors.notFound);
@@ -100,6 +105,7 @@ export async function archiveClient(raw: unknown): Promise<ActionResult<{ id: st
       summary: {},
     });
     revalidatePath("/clients");
+    revalidatePath(`/clients/${row.id}`);
     return { id: row.id };
   });
 }

@@ -21,6 +21,8 @@ export const demoSpecialistSchema = z.object({
   email: z.email(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   active: z.boolean(),
+  lifecycle: z.enum(["active", "archived", "trash"]).optional(),
+  lifecycleReason: z.string().optional(),
   services: z.array(
     z.object({
       serviceKey: z.string().min(1),
@@ -45,6 +47,8 @@ export const demoServiceSchema = z.object({
   durationMinutes: z.number().int().min(15).max(240),
   isAssessment: z.boolean(),
   active: z.boolean(),
+  lifecycle: z.enum(["active", "archived", "trash"]).optional(),
+  lifecycleReason: z.string().optional(),
 });
 
 export const demoClientSchema = z.object({
@@ -64,6 +68,8 @@ export const demoClientSchema = z.object({
   defaultDiscount: z.string().default("0.00"),
   discountReason: z.string().nullable().optional(),
   status: z.enum(["new", "active", "inactive"]),
+  lifecycle: z.enum(["active", "archived", "trash", "anonymized"]).optional(),
+  lifecycleReason: z.string().optional(),
   registeredDaysFromToday: z.number().int().lte(0),
   careLinks: z.array(
     z.object({
@@ -121,6 +127,7 @@ export const demoPaymentSchema = z.object({
   daysFromToday: z.number().int().lte(0),
   time: z.string().regex(/^\d{2}:\d{2}$/),
   note: z.string().default(""),
+  voidReason: z.string().optional(),
 });
 
 export const demoFollowupSchema = z.object({
@@ -159,6 +166,7 @@ export const demoPayoutSchema = z.object({
   periodFromDays: z.number().int().lte(0),
   periodToDays: z.number().int().lte(0),
   note: z.string().default(""),
+  voidReason: z.string().optional(),
 });
 
 export const demoAuditSchema = z.object({

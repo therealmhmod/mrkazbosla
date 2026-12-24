@@ -122,6 +122,58 @@
   },
   {
     "key": "pay-0013",
+    "clientKey": "cl-arch-1",
+    "amount": "890.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -75,
+    "time": "12:00",
+    "note": "دفعة مقدمة قبل الأرشفة"
+  },
+  {
+    "key": "pay-0014",
+    "clientKey": "cl-arch-2",
+    "amount": "350.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -65,
+    "time": "12:30",
+    "note": "سداد جلسة"
+  },
+  {
+    "key": "pay-0015",
+    "clientKey": "cl-trash-hist",
+    "amount": "300.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -32,
+    "time": "12:00",
+    "note": "سداد جلسة"
+  },
+  {
+    "key": "pay-0016",
+    "clientKey": "cl-anon-1",
+    "amount": "400.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "daysFromToday": -85,
+    "time": "11:00",
+    "note": "سداد تقييم"
+  },
+  {
+    "key": "pay-void-1",
+    "clientKey": "cl-star-b",
+    "amount": "300.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "restrictedSpecialistKey": null,
+    "daysFromToday": -5,
+    "time": "14:20",
+    "note": "دفعة مكررة بالخطأ",
+    "voidReason": "تكرار إدخال بالخطأ"
+  },
+  {
+    "key": "pay-0017",
     "clientKey": "cl-010",
     "amount": "1500.00",
     "method": "instapay",
@@ -131,7 +183,7 @@
     "note": "دفعة مقدمة لعدة جلسات"
   },
   {
-    "key": "pay-0014",
+    "key": "pay-0018",
     "clientKey": "cl-011",
     "amount": "1200.00",
     "method": "cash",
@@ -141,7 +193,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0015",
+    "key": "pay-0019",
     "clientKey": "cl-012",
     "amount": "1800.00",
     "method": "vodafone_cash",
@@ -151,7 +203,7 @@
     "note": "دفعة جزئية"
   },
   {
-    "key": "pay-0016",
+    "key": "pay-0020",
     "clientKey": "cl-013",
     "amount": "2100.00",
     "method": "instapay",
@@ -161,7 +213,7 @@
     "note": "دفعة مقدمة لعدة جلسات"
   },
   {
-    "key": "pay-0017",
+    "key": "pay-0021",
     "clientKey": "cl-014",
     "amount": "880.00",
     "method": "instapay",
@@ -171,7 +223,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0018",
+    "key": "pay-0022",
     "clientKey": "cl-015",
     "amount": "1500.00",
     "method": "instapay",
@@ -181,7 +233,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0019",
+    "key": "pay-0023",
     "clientKey": "cl-016",
     "amount": "900.00",
     "method": "instapay",
@@ -191,7 +243,7 @@
     "note": "دفعة جزئية"
   },
   {
-    "key": "pay-0020",
+    "key": "pay-0024",
     "clientKey": "cl-017",
     "amount": "1000.00",
     "method": "instapay",
@@ -201,7 +253,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0021",
+    "key": "pay-0025",
     "clientKey": "cl-018",
     "amount": "4000.00",
     "method": "cash",
@@ -211,7 +263,7 @@
     "note": "دفعة مقدمة لعدة جلسات"
   },
   {
-    "key": "pay-0022",
+    "key": "pay-0026",
     "clientKey": "cl-019",
     "amount": "1050.00",
     "method": "cash",
@@ -221,7 +273,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0023",
+    "key": "pay-0027",
     "clientKey": "cl-020",
     "amount": "880.00",
     "method": "vodafone_cash",
@@ -231,7 +283,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0024",
+    "key": "pay-0028",
     "clientKey": "cl-021",
     "amount": "880.00",
     "method": "cash",
@@ -241,7 +293,7 @@
     "note": "دفعة جزئية"
   },
   {
-    "key": "pay-0025",
+    "key": "pay-0029",
     "clientKey": "cl-022",
     "amount": "1350.00",
     "method": "instapay",
@@ -251,7 +303,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0026",
+    "key": "pay-0030",
     "clientKey": "cl-023",
     "amount": "1000.00",
     "method": "instapay",
@@ -261,7 +313,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0027",
+    "key": "pay-0031",
     "clientKey": "cl-024",
     "amount": "4000.00",
     "method": "instapay",
@@ -271,7 +323,7 @@
     "note": "دفعة مقدمة لعدة جلسات"
   },
   {
-    "key": "pay-0028",
+    "key": "pay-0032",
     "clientKey": "cl-025",
     "amount": "750.00",
     "method": "instapay",
@@ -281,7 +333,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0029",
+    "key": "pay-0033",
     "clientKey": "cl-026",
     "amount": "1200.00",
     "method": "cash",
@@ -291,7 +343,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0030",
+    "key": "pay-0034",
     "clientKey": "cl-027",
     "amount": "1750.00",
     "method": "instapay",
@@ -301,7 +353,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0031",
+    "key": "pay-0035",
     "clientKey": "cl-028",
     "amount": "500.00",
     "method": "cash",
@@ -311,7 +363,7 @@
     "note": "دفعة جزئية"
   },
   {
-    "key": "pay-0032",
+    "key": "pay-0036",
     "clientKey": "cl-029",
     "amount": "1200.00",
     "method": "cash",
@@ -321,7 +373,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0033",
+    "key": "pay-0037",
     "clientKey": "cl-030",
     "amount": "3600.00",
     "method": "instapay",
@@ -331,7 +383,7 @@
     "note": "دفعة مقدمة لعدة جلسات"
   },
   {
-    "key": "pay-0034",
+    "key": "pay-0038",
     "clientKey": "cl-031",
     "amount": "660.00",
     "method": "instapay",
@@ -341,7 +393,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0035",
+    "key": "pay-0039",
     "clientKey": "cl-032",
     "amount": "1200.00",
     "method": "cash",
@@ -351,7 +403,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0036",
+    "key": "pay-0040",
     "clientKey": "cl-033",
     "amount": "1400.00",
     "method": "instapay",
@@ -361,7 +413,7 @@
     "note": "دفعة جزئية"
   },
   {
-    "key": "pay-0037",
+    "key": "pay-0041",
     "clientKey": "cl-038",
     "amount": "900.00",
     "method": "instapay",
@@ -371,7 +423,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0038",
+    "key": "pay-0042",
     "clientKey": "cl-039",
     "amount": "700.00",
     "method": "vodafone_cash",
@@ -381,7 +433,7 @@
     "note": "سداد رصيد الجلسات"
   },
   {
-    "key": "pay-0039",
+    "key": "pay-0043",
     "clientKey": "cl-040",
     "amount": "1500.00",
     "method": "instapay",

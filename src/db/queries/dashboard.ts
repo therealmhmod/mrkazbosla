@@ -102,7 +102,7 @@ export async function getLowBalanceClients(
     SELECT cb.client_id, c.full_name, cb.balance
     FROM client_balances cb
     JOIN clients c ON c.id = cb.client_id
-    WHERE c.archived_at IS NULL AND cb.balance >= 0 AND cb.balance <= ${thresholdPiasters / 100}
+    WHERE c.archived_at IS NULL AND c.deleted_at IS NULL AND c.anonymized_at IS NULL AND cb.balance >= 0 AND cb.balance <= ${thresholdPiasters / 100}
     ORDER BY cb.balance ASC
     LIMIT ${limit}
   `);

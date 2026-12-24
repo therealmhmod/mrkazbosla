@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 
 import { Money } from "@/components/domain/format";
 import { AddPaymentDialog } from "@/components/domain/add-payment-dialog";
+import { VoidPaymentButton } from "@/components/domain/void-and-delete-buttons";
 import { Card, CardHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getDb, payments } from "@/db";
@@ -12,12 +13,18 @@ import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-export async function PaymentsSection({ clientId }: { clientId: string }) {
+export async function PaymentsSection({
+  clientId,
+  canAddPayment = true,
+}: {
+  clientId: string;
+  canAddPayment?: boolean;
+}) {
   const db = getDb();
   const [info, ledger, allSpecialists, lastFinal] = await Promise.all([
     getClientBalanceInfo(db, clientId),
     listLedgerWithRunningBalance(db, clientId, 100),
-    listSpecialists(db),
+    listSpecialists(db, "all"),
     getLastFinalPrice(db, clientId),
   ]);
   const specialistById = new Map(allSpecialists.map((s) => [s.id, s]));
@@ -31,10 +38,10 @@ export async function PaymentsSection({ clientId }: { clientId: string }) {
   const paymentById = new Map(paymentRows.map((p) => [p.id, p]));
 
   const totalPaid = paymentRows
-    .filter((p) => p.kind !== "refund")
+    .filter((p) => p.kind !== "refund" && p.voidedAt === null)
     .reduce((sum, p) => sum + parseToPiasters(p.amount), 0);
   const totalRefunded = paymentRows
-    .filter((p) => p.kind === "refund")
+    .filter((p) => p.kind === "refund" && p.voidedAt === null)
     .reduce((sum, p) => sum + parseToPiasters(p.amount), 0);
   const totalSessions = ledger
     .filter((l) => l.entry.entryType === "session_charge")
@@ -111,11 +118,15 @@ export async function PaymentsSection({ clientId }: { clientId: string }) {
         <CardHead
           title={ar.billing.ledgerTitle}
           actions={
-            <AddPaymentDialog
-              clientId={clientId}
-              specialists={allSpecialists.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }))}
-              currentBalancePiasters={info.balance}
-            />
+            canAddPayment ? (
+              <AddPaymentDialog
+                clientId={clientId}
+                specialists={allSpecialists
+                  .filter((s) => s.active && !s.archivedAt && !s.deletedAt)
+                  .map((s) => ({ id: s.id, name: s.name }))}
+                currentBalancePiasters={info.balance}
+              />
+            ) : null
           }
         />
         {ledger.length === 0 ? (
@@ -131,11 +142,18 @@ export async function PaymentsSection({ clientId }: { clientId: string }) {
                   <th scope="col" className="px-4 py-3 font-medium text-start">{ar.billing.colMethod}</th>
                   <th scope="col" className="px-4 py-3 font-medium text-start">{ar.billing.colRestricted}</th>
                   <th scope="col" className="px-4 py-3 font-medium text-start">{ar.billing.colBalanceAfter}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    <span className="sr-only">{ar.common.actions}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {ledger.map(({ entry, runningBalance }) => {
                   const payment = entry.refPaymentId ? paymentById.get(entry.refPaymentId) : undefined;
+                  const canVoidPayment =
+                    payment &&
+                    payment.voidedAt === null &&
+                    (entry.entryType === "payment" || entry.entryType === "refund");
                   const typeLabel =
                     entry.entryType === "payment"
                       ? payment?.kind === "session_payment"
@@ -153,8 +171,16 @@ export async function PaymentsSection({ clientId }: { clientId: string }) {
                         <span dir="ltr">{formatDateCairo(entry.createdAt)}</span>
                       </td>
                       <td className="px-4 py-3 align-middle">
-                        <span className="rounded-md bg-subtle border border-line px-2 py-1 text-xs font-medium whitespace-nowrap">
-                          {typeLabel}
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="rounded-md bg-subtle border border-line px-2 py-1 text-xs font-medium whitespace-nowrap">
+                            {typeLabel}
+                          </span>
+                          {payment?.voidedAt &&
+                          (entry.entryType === "payment" || entry.entryType === "refund") ? (
+                            <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                              {ar.lifecycle.badges.voided}
+                            </span>
+                          ) : null}
                         </span>
                       </td>
                       <td className={cn("px-4 py-3 align-middle font-semibold", amount < 0 ? "text-red-700" : "text-green-700")}>
@@ -166,6 +192,9 @@ export async function PaymentsSection({ clientId }: { clientId: string }) {
                       <td className="px-4 py-3 align-middle text-muted whitespace-nowrap">{restrictedName}</td>
                       <td className="px-4 py-3 align-middle font-semibold">
                         <Money piasters={runningBalance} />
+                      </td>
+                      <td className="px-4 py-3 align-middle text-end">
+                        {canVoidPayment ? <VoidPaymentButton paymentId={payment.id} /> : null}
                       </td>
                     </tr>
                   );

@@ -2,12 +2,13 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ArchiveSpecialistButton } from "@/components/domain/archive-specialist-button";
 import { Avatar } from "@/components/domain/avatar";
 import { Phone } from "@/components/domain/format";
+import { LifecycleRowActions } from "@/components/domain/lifecycle-action-dialog";
 import { SpecialistForm } from "@/components/domain/specialist-form";
 import { SpecialistHoursForm } from "@/components/domain/specialist-hours";
 import { SpecialistServicesMatrix } from "@/components/domain/specialist-matrix";
+import { VoidPayoutButton } from "@/components/domain/void-and-delete-buttons";
 import { StatusChip } from "@/components/ui/badge";
 import { Card, CardHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -55,7 +56,9 @@ export default async function SpecialistProfilePage({
 
   const db = getDb();
   const specialist = await getSpecialistById(db, id);
-  if (!specialist || specialist.archivedAt) notFound();
+  if (!specialist) notFound();
+  const isTrashed = specialist.deletedAt !== null;
+  const isArchived = specialist.archivedAt !== null;
 
   const sp = await searchParams;
   const tabParam = parseSearchParamString(sp.tab);
@@ -82,7 +85,12 @@ export default async function SpecialistProfilePage({
           />
         </Card>
         <div className="flex justify-end">
-          <ArchiveSpecialistButton id={specialist.id} />
+          <LifecycleRowActions
+            entityKind="specialist"
+            entityId={specialist.id}
+            entityName={specialist.name}
+            state={isTrashed ? "trash" : isArchived ? "archived" : "active"}
+          />
         </div>
       </div>
     );
@@ -275,12 +283,28 @@ export default async function SpecialistProfilePage({
           ) : (
             <ul className="px-5 pb-4 text-sm divide-y divide-line">
               {statement.payoutsInRange.map((p) => (
-                <li key={p.id} className="flex justify-between py-2.5">
-                  <span>
-                    <span dir="ltr">{formatDateCairo(p.paidAt)}</span> ·{" "}
-                    {ar.billing.methods[p.method as keyof typeof ar.billing.methods]}
-                  </span>
-                  <Money piasters={parseToPiasters(p.amount)} className="font-semibold" />
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>
+                      <span dir="ltr">{formatDateCairo(p.paidAt)}</span> ·{" "}
+                      {ar.billing.methods[p.method as keyof typeof ar.billing.methods]}
+                    </span>
+                    {p.voidedAt ? (
+                      <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                        {ar.lifecycle.badges.voided}
+                      </span>
+                    ) : null}
+                    {p.voidReason ? (
+                      <span className="text-xs text-muted">({p.voidReason})</span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Money
+                      piasters={parseToPiasters(p.amount)}
+                      className={cn("font-semibold", p.voidedAt && "line-through text-muted")}
+                    />
+                    {!p.voidedAt ? <VoidPayoutButton payoutId={p.id} /> : null}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -293,12 +317,35 @@ export default async function SpecialistProfilePage({
   return (
     <>
       <Link
-        href="/specialists"
+        href={isTrashed ? "/specialists?view=trash" : isArchived ? "/specialists?view=archived" : "/specialists"}
         className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink mb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
       >
         <ChevronRight className="w-4 h-4" aria-hidden="true" />
         {ar.specialists.backToList}
       </Link>
+
+      {isTrashed ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <span>{ar.lifecycle.banners.specialistTrashed}</span>
+          <LifecycleRowActions
+            entityKind="specialist"
+            entityId={specialist.id}
+            entityName={specialist.name}
+            state="trash"
+            redirectOnChange="/specialists?view=trash"
+          />
+        </div>
+      ) : isArchived ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <span>{ar.lifecycle.banners.specialistArchived}</span>
+          <LifecycleRowActions
+            entityKind="specialist"
+            entityId={specialist.id}
+            entityName={specialist.name}
+            state="archived"
+          />
+        </div>
+      ) : null}
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-center gap-4 p-5">

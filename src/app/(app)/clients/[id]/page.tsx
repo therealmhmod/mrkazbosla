@@ -6,8 +6,13 @@ import { AssessmentForm } from "@/components/domain/assessment-form";
 import { Avatar } from "@/components/domain/avatar";
 import { AddPaymentDialog } from "@/components/domain/add-payment-dialog";
 import { Phone } from "@/components/domain/format";
+import { LifecycleRowActions } from "@/components/domain/lifecycle-action-dialog";
 import { PaymentsSection } from "@/components/domain/payments-section";
 import { ProfileOverview } from "@/components/domain/profile-overview";
+import {
+  DeleteAssessmentFileButton,
+  DeleteAssessmentReportButton,
+} from "@/components/domain/void-and-delete-buttons";
 import {
   TIMELINE_FILTER_TYPES,
   type TimelineLane,
@@ -77,7 +82,12 @@ export default async function ClientProfilePage({
 
   const db = getDb();
   const client = await getClientById(db, id);
-  if (!client || client.archivedAt) notFound();
+  if (!client) notFound();
+
+  const isAnonymized = client.anonymizedAt !== null;
+  const isTrashed = client.deletedAt !== null;
+  const isArchived = client.archivedAt !== null;
+  const isActive = !isAnonymized && !isTrashed && !isArchived;
 
   const sp = await searchParams;
   const tabParam = parseSearchParamString(sp.tab);
@@ -95,7 +105,12 @@ export default async function ClientProfilePage({
   if (tab === "overview") {
     content = <ProfileOverview db={db} client={client} />;
   } else if (tab === "payments") {
-    content = <PaymentsSection clientId={client.id} />;
+    content = (
+      <PaymentsSection
+        clientId={client.id}
+        canAddPayment={isActive || (isArchived && !isTrashed && !isAnonymized && balanceInfo.balance < 0)}
+      />
+    );
   } else if (tab === "appointments") {
     const rows = await getClientAppointments(db, client.id);
     content = (
@@ -103,12 +118,14 @@ export default async function ClientProfilePage({
         <CardHead
           title={ar.profile.appointmentsTitle}
           actions={
-            <Link
-              href={`/calendar?new=1&client=${client.id}`}
-              className="inline-flex items-center h-10 px-4 rounded-lg bg-primary-gradient text-sm font-medium text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {ar.profile.newAppointment}
-            </Link>
+            isActive ? (
+              <Link
+                href={`/calendar?new=1&client=${client.id}`}
+                className="inline-flex items-center h-10 px-4 rounded-lg bg-primary-gradient text-sm font-medium text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                {ar.profile.newAppointment}
+              </Link>
+            ) : null
           }
         />
         {rows.length === 0 ? (
@@ -164,12 +181,15 @@ export default async function ClientProfilePage({
             {assessments.map(({ report, specialistName, attendedAt }) => (
               <Card key={report.id}>
                 <div className="p-5 flex flex-col gap-3">
-                  <div>
-                    <h3 className="font-semibold text-ink">{report.testName}</h3>
-                    <p className="text-xs text-muted mt-1">
-                      <span dir="ltr">{formatDateCairo(attendedAt)}</span>
-                      {specialistName ? <> · {specialistName}</> : null}
-                    </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold text-ink">{report.testName}</h3>
+                      <p className="text-xs text-muted mt-1">
+                        <span dir="ltr">{formatDateCairo(attendedAt)}</span>
+                        {specialistName ? <> · {specialistName}</> : null}
+                      </p>
+                    </div>
+                    {!isAnonymized ? <DeleteAssessmentReportButton reportId={report.id} /> : null}
                   </div>
                   {report.resultSummary ? (
                     <p className="text-sm leading-relaxed text-ink/90">{report.resultSummary}</p>
@@ -178,13 +198,16 @@ export default async function ClientProfilePage({
                     <p className="text-sm leading-relaxed text-ink/90 whitespace-pre-wrap">{report.reportText}</p>
                   ) : null}
                   {report.fileKey ? (
-                    <a
-                      href={`/api/files/${report.fileKey.split("/").map(encodeURIComponent).join("/")}`}
-                      className="inline-flex items-center gap-2 rounded-lg border border-line px-3 h-10 text-sm hover:bg-subtle w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      {ar.assessments.viewFile}
-                      {report.fileName ? <span dir="ltr" className="max-w-44 truncate">{report.fileName}</span> : null}
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`/api/files/${report.fileKey.split("/").map(encodeURIComponent).join("/")}`}
+                        className="inline-flex items-center gap-2 rounded-lg border border-line px-3 h-10 text-sm hover:bg-subtle w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      >
+                        {ar.assessments.viewFile}
+                        {report.fileName ? <span dir="ltr" className="max-w-44 truncate">{report.fileName}</span> : null}
+                      </a>
+                      {!isAnonymized ? <DeleteAssessmentFileButton reportId={report.id} /> : null}
+                    </div>
                   ) : null}
                 </div>
               </Card>
@@ -243,12 +266,44 @@ export default async function ClientProfilePage({
   return (
     <>
       <Link
-        href="/clients"
+        href={isTrashed ? "/clients?view=trash" : isArchived ? "/clients?view=archived" : "/clients"}
         className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink mb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
       >
         <ChevronRight className="w-4 h-4" aria-hidden="true" />
         {ar.profile.backToClients}
       </Link>
+
+      {isAnonymized ? (
+        <div className="mb-4 rounded-xl border border-line bg-subtle px-4 py-3 text-sm text-ink/85">
+          {ar.lifecycle.banners.clientAnonymized}
+        </div>
+      ) : isTrashed ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <span>{ar.lifecycle.banners.clientTrashed}</span>
+          <LifecycleRowActions
+            entityKind="client"
+            entityId={client.id}
+            entityName={client.fullName}
+            state="trash"
+            redirectOnChange="/clients?view=trash"
+          />
+        </div>
+      ) : isArchived ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <div>
+            <p className="font-medium">{ar.lifecycle.banners.clientArchived}</p>
+            {balanceInfo.balance < 0 ? (
+              <p className="text-xs text-amber-800 mt-0.5">{ar.lifecycle.banners.clientArchivedDebtHint}</p>
+            ) : null}
+          </div>
+          <LifecycleRowActions
+            entityKind="client"
+            entityId={client.id}
+            entityName={client.fullName}
+            state="archived"
+          />
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] mb-6">
         <Card>
@@ -266,10 +321,23 @@ export default async function ClientProfilePage({
                     {ar.clients.childBadge}
                   </span>
                 ) : null}
+                {isAnonymized ? (
+                  <span className="rounded-md bg-subtle border border-line px-2 py-0.5 text-xs font-medium text-muted">
+                    {ar.lifecycle.badges.anonymized}
+                  </span>
+                ) : isTrashed ? (
+                  <span className="rounded-md bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                    {ar.lifecycle.badges.trashed}
+                  </span>
+                ) : isArchived ? (
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    {ar.lifecycle.badges.archived}
+                  </span>
+                ) : null}
               </div>
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-muted">
-                <Phone value={client.phone} />
-                {client.guardianName ? (
+                {!isAnonymized && client.phone ? <Phone value={client.phone} /> : null}
+                {!isAnonymized && client.guardianName ? (
                   <span>
                     {ar.clients.guardianSection}: {client.guardianName}
                   </span>
@@ -278,33 +346,49 @@ export default async function ClientProfilePage({
                   {ar.profile.registeredSince} <span dir="ltr">{formatDateCairo(client.createdAt)}</span>
                 </span>
               </p>
-              <div className="flex flex-wrap gap-2 mt-4">
-                <a href={telHref} className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-line text-sm font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-                  <PhoneIcon className="w-4 h-4" aria-hidden="true" />
-                  {ar.profile.call}
-                </a>
-                {whatsappHref ? (
-                  <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-line text-sm font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-                    <MessageCircle className="w-4 h-4 text-green-700" aria-hidden="true" />
-                    {ar.profile.whatsapp}
+              {!isAnonymized ? (
+                <div className="flex flex-wrap items-center gap-2 mt-4">
+                  <a href={telHref} className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-line text-sm font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                    <PhoneIcon className="w-4 h-4" aria-hidden="true" />
+                    {ar.profile.call}
                   </a>
-                ) : null}
-                <Link href={`/calendar?new=1&client=${client.id}`} className="inline-flex items-center h-10 px-4 rounded-lg border border-line text-sm font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-                  {ar.profile.newAppointment}
-                </Link>
-                <AddPaymentDialog
-                  clientId={client.id}
-                  specialists={allSpecialists.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }))}
-                  currentBalancePiasters={balanceInfo.balance}
-                />
-                <Link
-                  href={`/clients/${client.id}/edit`}
-                  aria-label={ar.common.edit}
-                  className="inline-flex w-10 h-10 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                >
-                  <Pencil className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </div>
+                  {whatsappHref ? (
+                    <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-line text-sm font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                      <MessageCircle className="w-4 h-4 text-green-700" aria-hidden="true" />
+                      {ar.profile.whatsapp}
+                    </a>
+                  ) : null}
+                  {isActive ? (
+                    <Link href={`/calendar?new=1&client=${client.id}`} className="inline-flex items-center h-10 px-4 rounded-lg border border-line text-sm font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                      {ar.profile.newAppointment}
+                    </Link>
+                  ) : null}
+                  {isActive || (isArchived && !isTrashed && balanceInfo.balance < 0) ? (
+                    <AddPaymentDialog
+                      clientId={client.id}
+                      specialists={allSpecialists.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }))}
+                      currentBalancePiasters={balanceInfo.balance}
+                    />
+                  ) : null}
+                  {isActive ? (
+                    <>
+                      <Link
+                        href={`/clients/${client.id}/edit`}
+                        aria-label={ar.common.edit}
+                        className="inline-flex w-10 h-10 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      >
+                        <Pencil className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                      <LifecycleRowActions
+                        entityKind="client"
+                        entityId={client.id}
+                        entityName={client.fullName}
+                        state="active"
+                      />
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
         </Card>

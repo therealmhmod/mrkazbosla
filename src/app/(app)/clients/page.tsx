@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { Avatar } from "@/components/domain/avatar";
 import { Money, Num, Phone } from "@/components/domain/format";
+import { LifecycleRowActions } from "@/components/domain/lifecycle-action-dialog";
+import { LifecycleTabs } from "@/components/domain/lifecycle-tabs";
 import { StatusChip } from "@/components/ui/badge";
 import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +13,7 @@ import { getDb } from "@/db";
 import { getBalancesByClient, getLastVisitByClient } from "@/db/queries/billing";
 import { getOngoingSpecialistsByClient, listClients } from "@/db/queries/clients";
 import { listSpecialists } from "@/db/queries/catalog";
+import { getClientLifecycleCounts, parseLifecycleView } from "@/db/queries/lifecycle";
 import { formatDateCairo } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
@@ -36,23 +39,35 @@ function buildHref(params: URLSearchParams, page: number): string {
 export default async function ClientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; specialistId?: string; page?: string; owing?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    status?: string;
+    specialistId?: string;
+    page?: string;
+    owing?: string;
+    view?: string;
+    includeArchived?: string;
+  }>;
 }) {
   const params = await searchParams;
   const page = Math.max(1, Number(params.page ?? "1") || 1);
   const owingOnly = params.owing === "1";
+  const view = parseLifecycleView(params.view);
+  const includeArchived = view === "active" && params.includeArchived === "1";
   const db = getDb();
 
-  const [{ rows, total }, specialists] = await Promise.all([
+  const [{ rows, total }, specialists, counts] = await Promise.all([
     listClients(db, {
       query: params.q,
       status: params.status || undefined,
       specialistId: params.specialistId || undefined,
       owingOnly,
+      view: includeArchived ? "all" : view,
       page,
       pageSize: 20,
     }),
     listSpecialists(db),
+    getClientLifecycleCounts(db),
   ]);
 
   const [specialistsByClient, balancesByClient, lastVisitByClient] = await Promise.all([
@@ -75,6 +90,8 @@ export default async function ClientsPage({
   if (params.status) urlParams.set("status", params.status);
   if (params.specialistId) urlParams.set("specialistId", params.specialistId);
   if (owingOnly) urlParams.set("owing", "1");
+  if (view !== "active") urlParams.set("view", view);
+  if (includeArchived) urlParams.set("includeArchived", "1");
 
   return (
     <>
@@ -91,15 +108,25 @@ export default async function ClientsPage({
         }
       />
 
+      <div className="mb-4">
+        <LifecycleTabs
+          basePath="/clients"
+          currentView={view}
+          counts={counts}
+          extraParams={{ q: params.q }}
+        />
+      </div>
+
       <Card className="overflow-hidden">
         <form method="get" className="flex flex-wrap items-center gap-3 p-4 border-b border-line">
+          {view !== "active" ? <input type="hidden" name="view" value={view} /> : null}
           <InputGroup
             type="search"
             name="q"
             defaultValue={params.q ?? ""}
             aria-label={ar.clients.searchPlaceholder}
             placeholder={ar.clients.searchPlaceholder}
-            containerClassName="flex-1 min-w-60"
+            containerClassName="flex-1 min-w-0 sm:min-w-60"
             startAddon={<Search className="w-4 h-4" aria-hidden="true" />}
           />
           <div className="w-40">
@@ -140,8 +167,23 @@ export default async function ClientsPage({
           >
             {ar.clients.owingOnly}
           </Link>
-          {params.q || params.status || params.specialistId || owingOnly ? (
-            <Link href="/clients" className="text-sm text-primary-700 hover:underline">
+          {view === "active" ? (
+            <label className="inline-flex items-center gap-2 text-sm text-muted cursor-pointer select-none">
+              <input
+                type="checkbox"
+                name="includeArchived"
+                value="1"
+                defaultChecked={includeArchived}
+                className="h-4 w-4 rounded border-line text-primary focus:ring-primary/40"
+              />
+              {ar.lifecycle.includeArchivedSearch}
+            </label>
+          ) : null}
+          {params.q || params.status || params.specialistId || owingOnly || includeArchived ? (
+            <Link
+              href={view === "active" ? "/clients" : `/clients?view=${view}`}
+              className="text-sm text-primary-700 hover:underline"
+            >
               {ar.clients.filterClear}
             </Link>
           ) : null}
@@ -149,8 +191,24 @@ export default async function ClientsPage({
 
         {rows.length === 0 ? (
           <EmptyState
-            title={params.q || params.status ? ar.clients.noResultsTitle : ar.clients.emptyTitle}
-            text={params.q || params.status ? ar.clients.noResultsText : ar.clients.emptyText}
+            title={
+              params.q || params.status
+                ? ar.clients.noResultsTitle
+                : view === "archived"
+                  ? ar.lifecycle.tabs.archived
+                  : view === "trash"
+                    ? ar.lifecycle.tabs.trash
+                    : ar.clients.emptyTitle
+            }
+            text={
+              params.q || params.status
+                ? ar.clients.noResultsText
+                : view === "archived"
+                  ? ar.lifecycle.emptyArchived
+                  : view === "trash"
+                    ? ar.lifecycle.emptyTrash
+                    : ar.clients.emptyText
+            }
           />
         ) : (
           <>
@@ -183,6 +241,15 @@ export default async function ClientsPage({
                             {client.isChild ? (
                               <span className="rounded-md bg-accent-50 px-1.5 py-0.5 text-xs text-accent-700">
                                 {ar.clients.childBadge}
+                              </span>
+                            ) : null}
+                            {client.deletedAt ? (
+                              <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                                {ar.lifecycle.badges.trashed}
+                              </span>
+                            ) : client.archivedAt ? (
+                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+                                {ar.lifecycle.badges.archived}
                               </span>
                             ) : null}
                           </Link>
@@ -228,13 +295,27 @@ export default async function ClientsPage({
                           />
                         </td>
                         <td className="px-4 py-3 align-middle text-muted">
-                          <Link
-                            href={`/clients/${client.id}`}
-                            aria-label={client.fullName}
-                            className="inline-flex w-10 h-10 items-center justify-center rounded-lg hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                          >
-                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                          </Link>
+                          <div className="flex items-center justify-end gap-1">
+                            <LifecycleRowActions
+                              entityKind="client"
+                              entityId={client.id}
+                              entityName={client.fullName}
+                              state={
+                                client.deletedAt
+                                  ? "trash"
+                                  : client.archivedAt
+                                    ? "archived"
+                                    : "active"
+                              }
+                            />
+                            <Link
+                              href={`/clients/${client.id}`}
+                              aria-label={client.fullName}
+                              className="inline-flex w-9 h-9 items-center justify-center rounded-lg hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                            >
+                              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     );

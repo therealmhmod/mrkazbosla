@@ -7,6 +7,7 @@
     "email": "dr.tariq@bousla.demo",
     "color": "#9A7208",
     "active": true,
+    "lifecycle": "active",
     "services": [
       {
         "serviceKey": "sv-psych",
@@ -74,6 +75,7 @@
     "email": "nada.elashry@bousla.demo",
     "color": "#2563EB",
     "active": true,
+    "lifecycle": "active",
     "services": [
       {
         "serviceKey": "sv-cbt",
@@ -141,6 +143,7 @@
     "email": "sherif.abdelbaki@bousla.demo",
     "color": "#0F766E",
     "active": true,
+    "lifecycle": "active",
     "services": [
       {
         "serviceKey": "sv-behavior",
@@ -204,6 +207,7 @@
     "email": "rana.elgohary@bousla.demo",
     "color": "#7C3AED",
     "active": true,
+    "lifecycle": "active",
     "services": [
       {
         "serviceKey": "sv-speech",
@@ -267,6 +271,7 @@
     "email": "hala.elsharkawy@bousla.demo",
     "color": "#B45309",
     "active": true,
+    "lifecycle": "active",
     "services": [
       {
         "serviceKey": "sv-family",
@@ -330,6 +335,7 @@
     "email": "dr.hatem@bousla.demo",
     "color": "#9F1239",
     "active": true,
+    "lifecycle": "active",
     "services": [
       {
         "serviceKey": "sv-marital",
@@ -386,6 +392,71 @@
         "isDayOff": false,
         "startTime": "11:00",
         "endTime": "21:00"
+      }
+    ]
+  },
+  {
+    "key": "sp-arch-1",
+    "name": "د. هاني عبد المجيد",
+    "specialty": "استشاري طب نفسي (سابق)",
+    "phone": "01000000907",
+    "email": "dr.hany@bousla.demo",
+    "color": "#64748B",
+    "active": false,
+    "lifecycle": "archived",
+    "lifecycleReason": "انتقل لفرع آخر مع الاحتفاظ بكشف حسابه",
+    "services": [
+      {
+        "serviceKey": "sv-psych",
+        "specialistShare": "260.00"
+      },
+      {
+        "serviceKey": "sv-arch-1",
+        "specialistShare": "240.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "12:00",
+        "endTime": "18:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "12:00",
+        "endTime": "18:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "12:00",
+        "endTime": "18:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "12:00",
+        "endTime": "18:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "12:00",
+        "endTime": "18:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "12:00",
+        "endTime": "18:00"
       }
     ]
   }

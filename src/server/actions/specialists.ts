@@ -65,7 +65,12 @@ export async function archiveSpecialist(raw: unknown): Promise<ActionResult<{ id
   return withStaffAction(idInputSchema, raw, async (input, { user, db }) => {
     const [row] = await db
       .update(specialists)
-      .set({ archivedAt: new Date(), active: false, updatedAt: new Date() })
+      .set({
+        archivedAt: new Date(),
+        archivedBy: user.id,
+        active: false,
+        updatedAt: new Date(),
+      })
       .where(eq(specialists.id, input.id))
       .returning({ id: specialists.id });
     if (!row) throw new ActionError(ar.actionErrors.notFound);
@@ -76,6 +81,7 @@ export async function archiveSpecialist(raw: unknown): Promise<ActionResult<{ id
       summary: {},
     });
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${row.id}`);
     return { id: row.id };
   });
 }

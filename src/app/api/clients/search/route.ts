@@ -17,11 +17,12 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim();
+  const includeArchived = url.searchParams.get("includeArchived") === "1";
   const { db, close } = createRequestDb();
   try {
     const rows = q
-      ? await searchClientsByNameOrPhone(db, q, 30)
-      : (await listClients(db, { pageSize: 30 })).rows;
+      ? await searchClientsByNameOrPhone(db, q, 30, { includeArchived })
+      : (await listClients(db, { pageSize: 30, view: includeArchived ? "all" : "active" })).rows;
 
     return NextResponse.json(
       {
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
           fullName: c.fullName,
           phone: c.phone,
           defaultDiscount: c.defaultDiscount,
+          isArchived: c.archivedAt !== null,
         })),
       },
       { headers: { "Cache-Control": "private, no-store" } },

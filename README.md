@@ -79,6 +79,14 @@ node scripts/workerd-smoke.mjs http://localhost:8787
 | `npm run staff:reset-password` | Reset Managed Neon Auth staff password (production-guarded) |
 | `npm run perf:seed` / `perf:reset` | Seed or reset Neon `perf` branch dataset |
 | `npm run perf` | Run `perf:db`, `perf:lh`, `perf:web`, and `perf:load` benchmarks |
+| `npm run demo` | Local offline demo mode on `:3100` (embedded PGlite, fake JSON data, no `.env`, no Neon) |
+| `npm run demo:dev` | Next dev server in local demo mode on `:3100` |
+| `npm run demo:reset` | Rebuild local PGlite demo DB from `data/demo/*.json` + reconcile |
+| `npm run demo:seed` | Deterministically regenerate `data/demo/*.json` & sample PDFs |
+| `npm run test:demo` | Run Playwright demo QA & live-flow tests against `:3100` |
+| `npm run demo:record` | Record a 1920×1080 walkthrough video + screenshots to `demo-output/` |
+
+For demo mode details and the Arabic video script, see [docs/DEMO.md](docs/DEMO.md) and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Demo code is excluded from production Cloudflare Worker builds via a build-time alias and refuses to run in Workers or with any database URL.
 
 ## Environment variables
 

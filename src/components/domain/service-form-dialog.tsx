@@ -8,7 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input, InputGroup, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ar } from "@/lib/i18n/ar";
 import { parseToPiasters, piastersToDecimalString } from "@/lib/money";
@@ -142,10 +142,13 @@ export function ServiceFormDialog({
             </Select>
           </Field>
           <Field label={ar.services.price} htmlFor="service-price" required>
-            <div className="relative">
-              <Input id="service-price" dir="ltr" inputMode="decimal" {...register("price", { required: true })} className="pe-12 text-start" />
-              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted">{ar.services.amountUnit}</span>
-            </div>
+            <InputGroup
+              id="service-price"
+              dir="ltr"
+              inputMode="decimal"
+              {...register("price", { required: true })}
+              endAddon={ar.services.amountUnit}
+            />
           </Field>
           <div className="flex items-center justify-between rounded-xl border border-line p-4">
             <div>

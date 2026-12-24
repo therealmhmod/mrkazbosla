@@ -2,12 +2,15 @@
 
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
+import { SlowWaitNotice } from "@/components/domain/slow-wait-notice";
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
+import { runWithTimeout } from "@/lib/action-timeout";
 import { ar } from "@/lib/i18n/ar";
 import { recordPayment } from "@/server/actions/billing";
 
@@ -36,6 +39,7 @@ export function QuickPaymentDialog({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -70,28 +74,37 @@ export function QuickPaymentDialog({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current || isPending) return;
     if (!clientId) {
       setError(ar.errors.missingClient);
       return;
     }
+    submittingRef.current = true;
     startTransition(async () => {
       setError(null);
-      const res = await recordPayment({
-        clientId,
-        amount,
-        method,
-        kind,
-        restrictedSpecialistId: restrictedSpecialistId || null,
-        note,
-      });
-      if (res.ok) {
-        setOpen(false);
-        setAmount("");
-        setNote("");
-        router.replace("/finance");
-        router.refresh();
-      } else {
-        setError(res.error);
+      try {
+        const res = await runWithTimeout(() =>
+          recordPayment({
+            clientId,
+            amount,
+            method,
+            kind,
+            restrictedSpecialistId: restrictedSpecialistId || null,
+            note,
+          }),
+        );
+        if (res.ok) {
+          showToast(ar.loading.savedSuccess, "success");
+          setOpen(false);
+          setAmount("");
+          setNote("");
+          router.replace("/finance");
+          router.refresh();
+        } else {
+          setError(res.error ?? ar.actionErrors.generic);
+        }
+      } finally {
+        submittingRef.current = false;
       }
     });
   }
@@ -199,11 +212,12 @@ export function QuickPaymentDialog({
             </p>
           ) : null}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <SlowWaitNotice pending={isPending} className="me-auto" />
+            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               {ar.common.cancel}
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" variant="primary" loading={isPending} loadingText={ar.loading.saving}>
               {ar.billing.savePayment}
             </Button>
           </div>

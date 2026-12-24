@@ -3,7 +3,10 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { signInWithDemoEmail } from "@/demo/runtime-bridge";
 import { getAuth } from "@/lib/auth/server";
+import { getBindings } from "@/lib/cloudflare";
+import { assertDemoModeSafe, isDemoMode } from "@/lib/demo-mode";
 import { ar } from "@/lib/i18n/ar";
 
 export type SignInState = { error: string } | null;
@@ -25,7 +28,15 @@ export async function signInWithEmail(
     return { error: ar.auth.missingFields };
   }
 
-  const { error } = await getAuth().signIn.email(parsed.data);
+  let error: { code?: string } | null = null;
+  if (isDemoMode()) {
+    assertDemoModeSafe(getBindings());
+    const res = await signInWithDemoEmail(parsed.data);
+    error = res.error;
+  } else {
+    const res = await getAuth().signIn.email(parsed.data);
+    error = res.error;
+  }
   if (error) {
     // Never reveal whether the email exists or which field was wrong.
     return {

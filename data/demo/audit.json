@@ -1,0 +1,221 @@
+[
+  {
+    "daysFromToday": 0,
+    "time": "11:42",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payment.record",
+    "entity": "payment",
+    "entityKey": null,
+    "summary": {
+      "amount": "450.00",
+      "method": "cash",
+      "kind": "deposit"
+    }
+  },
+  {
+    "daysFromToday": 0,
+    "time": "11:15",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "attendance.mark",
+    "entity": "appointment",
+    "entityKey": null,
+    "summary": {
+      "status": "attended",
+      "payNow": "270.00"
+    }
+  },
+  {
+    "daysFromToday": 0,
+    "time": "11:02",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "followup.update",
+    "entity": "followup",
+    "entityKey": null,
+    "summary": {
+      "status": "done",
+      "channel": "whatsapp"
+    }
+  },
+  {
+    "daysFromToday": 0,
+    "time": "10:47",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payment.record",
+    "entity": "payment",
+    "entityKey": null,
+    "summary": {
+      "amount": "900.00",
+      "method": "instapay",
+      "kind": "deposit"
+    }
+  },
+  {
+    "daysFromToday": 0,
+    "time": "10:12",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "attendance.mark",
+    "entity": "appointment",
+    "entityKey": null,
+    "summary": {
+      "status": "attended",
+      "payNow": "250.00"
+    }
+  },
+  {
+    "daysFromToday": -1,
+    "time": "17:30",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "appointment.create",
+    "entity": "appointment",
+    "entityKey": "appt-today-conflict",
+    "summary": {
+      "status": "scheduled"
+    }
+  },
+  {
+    "daysFromToday": -1,
+    "time": "15:22",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "followup.update",
+    "entity": "followup",
+    "entityKey": null,
+    "summary": {
+      "status": "done",
+      "channel": "phone"
+    }
+  },
+  {
+    "daysFromToday": -2,
+    "time": "14:10",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "client.create",
+    "entity": "client",
+    "entityKey": "cl-034",
+    "summary": {
+      "status": "new"
+    }
+  },
+  {
+    "daysFromToday": -4,
+    "time": "16:50",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "attendance.mark",
+    "entity": "appointment",
+    "entityKey": null,
+    "summary": {
+      "status": "attended",
+      "debt": true
+    }
+  },
+  {
+    "daysFromToday": -6,
+    "time": "12:35",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payment.record",
+    "entity": "payment",
+    "entityKey": null,
+    "summary": {
+      "amount": "1200.00",
+      "method": "instapay",
+      "kind": "deposit"
+    }
+  },
+  {
+    "daysFromToday": -9,
+    "time": "18:35",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payout.record",
+    "entity": "specialist_payout",
+    "entityKey": null,
+    "summary": {
+      "amount": "1600.00",
+      "method": "instapay"
+    }
+  },
+  {
+    "daysFromToday": -10,
+    "time": "19:05",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payout.record",
+    "entity": "specialist_payout",
+    "entityKey": null,
+    "summary": {
+      "amount": "1500.00",
+      "method": "cash"
+    }
+  },
+  {
+    "daysFromToday": -15,
+    "time": "18:05",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payout.record",
+    "entity": "specialist_payout",
+    "entityKey": null,
+    "summary": {
+      "amount": "2400.00",
+      "method": "instapay"
+    }
+  },
+  {
+    "daysFromToday": -20,
+    "time": "13:05",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payment.record",
+    "entity": "payment",
+    "entityKey": null,
+    "summary": {
+      "amount": "1200.00",
+      "method": "vodafone_cash",
+      "restricted": true
+    }
+  },
+  {
+    "daysFromToday": -28,
+    "time": "11:35",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "payment.record",
+    "entity": "payment",
+    "entityKey": null,
+    "summary": {
+      "amount": "2200.00",
+      "method": "instapay",
+      "kind": "deposit"
+    }
+  },
+  {
+    "daysFromToday": -54,
+    "time": "14:15",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "assessment.save",
+    "entity": "assessment_report",
+    "entityKey": null,
+    "summary": {
+      "hasFile": true
+    }
+  },
+  {
+    "daysFromToday": -66,
+    "time": "17:40",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "assessment.save",
+    "entity": "assessment_report",
+    "entityKey": null,
+    "summary": {
+      "hasFile": true
+    }
+  },
+  {
+    "daysFromToday": -70,
+    "time": "10:00",
+    "actorLabel": "الاستقبال (تجريبي)",
+    "action": "settings.update",
+    "entity": "settings",
+    "entityKey": null,
+    "summary": {
+      "keys": [
+        "whatsapp_template",
+        "followup_delay_days"
+      ]
+    }
+  }
+]

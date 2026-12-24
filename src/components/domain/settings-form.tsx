@@ -2,10 +2,13 @@
 
 import { useState, useTransition } from "react";
 
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, InputGroup, Select, Textarea } from "@/components/ui/input";
+import { runWithTimeout } from "@/lib/action-timeout";
+import { normalizeDigits } from "@/lib/digits";
 import { ar } from "@/lib/i18n/ar";
 import { renderWhatsAppTemplate } from "@/lib/whatsapp";
 import { saveSettings } from "@/server/actions/followups";
@@ -61,13 +64,19 @@ export function SettingsForm({
     startTransition(async () => {
       setError(null);
       setSaved(false);
-      const result = await saveSettings({
-        whatsappTemplate: template,
-        followupDelayDays: Number(delayDays),
-        centerPhone,
-      });
-      if (result.ok) setSaved(true);
-      else setError(result.error);
+      const result = await runWithTimeout(() =>
+        saveSettings({
+          whatsappTemplate: template,
+          followupDelayDays: Number(delayDays),
+          centerPhone,
+        }),
+      );
+      if (result.ok) {
+        setSaved(true);
+        showToast(ar.settingsPage.saved, "success");
+      } else {
+        setError(result.error ?? ar.actionErrors.generic);
+      }
     });
   }
 
@@ -76,21 +85,16 @@ export function SettingsForm({
       <Section title={ar.settingsPage.followupSection} hint={ar.settingsPage.followupSectionHint}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={ar.settingsPage.delayDays} htmlFor="set-delay" hint={ar.settingsPage.delayHint}>
-            <div className="relative">
-              <Input
-                id="set-delay"
-                type="number"
-                min={0}
-                max={30}
-                dir="ltr"
-                value={delayDays}
-                onChange={(e) => setDelayDays(e.target.value)}
-                className="text-start pe-14"
-              />
-              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted">
-                {ar.settingsPage.daysUnit}
-              </span>
-            </div>
+            <InputGroup
+              id="set-delay"
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              noSpin
+              value={delayDays}
+              onChange={(e) => setDelayDays(normalizeDigits(e.target.value))}
+              endAddon={ar.settingsPage.daysUnit}
+            />
           </Field>
           <Field label={ar.settingsPage.weekStart} htmlFor="set-week-start">
             <Select id="set-week-start" value="6" disabled>
@@ -128,8 +132,7 @@ export function SettingsForm({
             dir="ltr"
             inputMode="tel"
             value={centerPhone}
-            onChange={(e) => setCenterPhone(e.target.value)}
-            className="text-start"
+            onChange={(e) => setCenterPhone(normalizeDigits(e.target.value))}
           />
         </Field>
         <div className="rounded-xl bg-green-50 border border-green-200 p-3">
@@ -150,7 +153,12 @@ export function SettingsForm({
       ) : null}
 
       <div>
-        <Button variant="primary" onClick={onSave} disabled={isPending}>
+        <Button
+          variant="primary"
+          onClick={onSave}
+          loading={isPending}
+          loadingText={ar.loading.saving}
+        >
           {ar.settingsPage.saveSettings}
         </Button>
       </div>

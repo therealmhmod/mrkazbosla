@@ -1,0 +1,112 @@
+[
+  {
+    "key": "fu-1",
+    "clientKey": "cl-star-a",
+    "weekOffset": 0,
+    "dueDayInWeek": 1,
+    "status": "done",
+    "channel": "whatsapp",
+    "note": "تم التأكيد على موعد الجلسة القادمة والعميل أبلغ بتحسن النوم.",
+    "doneDaysFromToday": -1,
+    "doneTime": "13:15"
+  },
+  {
+    "key": "fu-2",
+    "clientKey": "cl-star-b",
+    "weekOffset": 0,
+    "dueDayInWeek": 2,
+    "status": "done",
+    "channel": "phone",
+    "note": "سلمى ملتزمة بالتمارين الأسبوعية وتم تذكيرها بموعد الأسبوع القادم.",
+    "doneDaysFromToday": -1,
+    "doneTime": "15:20"
+  },
+  {
+    "key": "fu-3",
+    "clientKey": "cl-star-c",
+    "weekOffset": 0,
+    "dueDayInWeek": 2,
+    "status": "no_answer",
+    "channel": "phone",
+    "note": "تم الاتصال مرتين ولم يتم الرد — إعادة المحاولة مساءً.",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  },
+  {
+    "key": "fu-4",
+    "clientKey": "cl-star-d",
+    "weekOffset": 0,
+    "dueDayInWeek": 3,
+    "status": "pending",
+    "channel": "",
+    "note": "",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  },
+  {
+    "key": "fu-5",
+    "clientKey": "cl-star-e",
+    "weekOffset": 0,
+    "dueDayInWeek": 3,
+    "status": "done",
+    "channel": "whatsapp",
+    "note": "تواصلنا مع والدة الطفل وأكدت تحسن الالتزام في المدرسة.",
+    "doneDaysFromToday": 0,
+    "doneTime": "11:00"
+  },
+  {
+    "key": "fu-6",
+    "clientKey": "cl-star-f",
+    "weekOffset": 0,
+    "dueDayInWeek": 4,
+    "status": "postponed",
+    "channel": "whatsapp",
+    "note": "طلب التأجيل للتواصل بعد جلسة اليوم.",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  },
+  {
+    "key": "fu-7",
+    "clientKey": "cl-010",
+    "weekOffset": 0,
+    "dueDayInWeek": 4,
+    "status": "pending",
+    "channel": "",
+    "note": "",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  },
+  {
+    "key": "fu-8",
+    "clientKey": "cl-011",
+    "weekOffset": 0,
+    "dueDayInWeek": 4,
+    "status": "pending",
+    "channel": "",
+    "note": "",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  },
+  {
+    "key": "fu-9",
+    "clientKey": "cl-012",
+    "weekOffset": 0,
+    "dueDayInWeek": 5,
+    "status": "no_answer",
+    "channel": "whatsapp",
+    "note": "أُرسلت رسالة واتساب وبانتظار الرد.",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  },
+  {
+    "key": "fu-10",
+    "clientKey": "cl-015",
+    "weekOffset": 0,
+    "dueDayInWeek": 5,
+    "status": "pending",
+    "channel": "",
+    "note": "",
+    "doneDaysFromToday": null,
+    "doneTime": null
+  }
+]

@@ -1,5 +1,7 @@
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 
+import { getDemoTodayOverride } from "@/lib/demo-mode";
+
 export const CAIRO_TIME_ZONE = "Africa/Cairo";
 
 /** Long Arabic date in Cairo, e.g. "السبت 19 ديسمبر 2026" (Western digits). */
@@ -176,7 +178,24 @@ export function resolveRange(
   };
 }
 
-/** Current Cairo calendar date as yyyy-MM-dd. */
-export function todayCairo(now: Date = new Date()): string {
-  return formatInTimeZone(now, CAIRO_TIME_ZONE, "yyyy-MM-dd");
+/**
+ * Current instant, or when DEMO_MODE=1 & DEMO_TODAY=YYYY-MM-DD is set,
+ * that frozen Cairo date paired with the current Cairo wall-clock time.
+ */
+export function nowDate(): Date {
+  const realNow = new Date();
+  const demoToday = getDemoTodayOverride();
+  if (!demoToday) return realNow;
+  const timePart = formatInTimeZone(realNow, CAIRO_TIME_ZONE, "HH:mm:ss");
+  return fromZonedTime(`${demoToday}T${timePart}`, CAIRO_TIME_ZONE);
+}
+
+/** Current Cairo calendar date as yyyy-MM-dd (respects DEMO_TODAY in demo mode). */
+export function todayCairo(now?: Date): string {
+  if (now !== undefined) {
+    return formatInTimeZone(now, CAIRO_TIME_ZONE, "yyyy-MM-dd");
+  }
+  const demoToday = getDemoTodayOverride();
+  if (demoToday) return demoToday;
+  return formatInTimeZone(new Date(), CAIRO_TIME_ZONE, "yyyy-MM-dd");
 }

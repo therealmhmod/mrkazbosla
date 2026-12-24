@@ -6,7 +6,7 @@ import { Money, Num, Phone } from "@/components/domain/format";
 import { StatusChip } from "@/components/ui/badge";
 import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input, Select } from "@/components/ui/input";
+import { InputGroup, Select } from "@/components/ui/input";
 import { getDb } from "@/db";
 import { getBalancesByClient, getLastVisitByClient } from "@/db/queries/billing";
 import { getOngoingSpecialistsByClient, listClients } from "@/db/queries/clients";
@@ -93,19 +93,15 @@ export default async function ClientsPage({
 
       <Card className="overflow-hidden">
         <form method="get" className="flex flex-wrap items-center gap-3 p-4 border-b border-line">
-          <div className="relative flex-1 min-w-60">
-            <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
-              <Search className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <Input
-              type="search"
-              name="q"
-              defaultValue={params.q ?? ""}
-              aria-label={ar.clients.searchPlaceholder}
-              placeholder={ar.clients.searchPlaceholder}
-              className="ps-10"
-            />
-          </div>
+          <InputGroup
+            type="search"
+            name="q"
+            defaultValue={params.q ?? ""}
+            aria-label={ar.clients.searchPlaceholder}
+            placeholder={ar.clients.searchPlaceholder}
+            containerClassName="flex-1 min-w-60"
+            startAddon={<Search className="w-4 h-4" aria-hidden="true" />}
+          />
           <div className="w-40">
             <Select name="status" defaultValue={params.status ?? ""} aria-label={ar.common.status}>
               <option value="">{ar.clients.allStatuses}</option>

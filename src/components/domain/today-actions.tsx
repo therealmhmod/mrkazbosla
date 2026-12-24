@@ -75,10 +75,15 @@ export function TodayActions({
         title={ar.billing.markNoShow}
         footer={
           <>
-            <Button variant="danger" onClick={confirmNoShow} disabled={isPending}>
+            <Button
+              variant="danger"
+              onClick={confirmNoShow}
+              loading={isPending}
+              loadingText={ar.loading.saving}
+            >
               {ar.billing.markNoShow}
             </Button>
-            <Button variant="ghost" onClick={() => setNoShowOpen(false)}>
+            <Button variant="ghost" onClick={() => setNoShowOpen(false)} disabled={isPending}>
               {ar.common.cancel}
             </Button>
           </>

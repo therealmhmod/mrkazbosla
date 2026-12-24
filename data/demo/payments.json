@@ -1,0 +1,393 @@
+[
+  {
+    "key": "pay-0001",
+    "clientKey": "cl-star-a",
+    "amount": "2000.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -118,
+    "time": "11:00",
+    "note": "دفعة مقدمة عند التسجيل"
+  },
+  {
+    "key": "pay-0002",
+    "clientKey": "cl-star-a",
+    "amount": "2500.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "daysFromToday": -75,
+    "time": "13:00",
+    "note": "تجديد الرصيد"
+  },
+  {
+    "key": "pay-0003",
+    "clientKey": "cl-star-a",
+    "amount": "2200.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -32,
+    "time": "14:00",
+    "note": "دفعة نقدية بالاستقبال"
+  },
+  {
+    "key": "pay-0004",
+    "clientKey": "cl-star-a",
+    "amount": "1200.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -6,
+    "time": "12:30",
+    "note": "دفعة إضافية"
+  },
+  {
+    "key": "pay-0005",
+    "clientKey": "cl-star-b",
+    "amount": "2200.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -28,
+    "time": "11:30",
+    "note": "إيداع مقدم 10 جلسات تعديل سلوك"
+  },
+  {
+    "key": "pay-0006",
+    "clientKey": "cl-star-c",
+    "amount": "300.00",
+    "method": "cash",
+    "kind": "session_payment",
+    "daysFromToday": -42,
+    "time": "16:00",
+    "note": "سداد الكشف الأولي"
+  },
+  {
+    "key": "pay-0007",
+    "clientKey": "cl-star-d",
+    "amount": "1200.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "restrictedSpecialistKey": "sp-5",
+    "daysFromToday": -20,
+    "time": "13:00",
+    "note": "رصيد مخصص لجلسات أ. هالة الشرقاوي"
+  },
+  {
+    "key": "pay-0008",
+    "clientKey": "cl-star-e",
+    "amount": "1800.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -60,
+    "time": "12:00",
+    "note": "دفعة مقدمة من والدة الطفل"
+  },
+  {
+    "key": "pay-0009",
+    "clientKey": "cl-star-f",
+    "amount": "1500.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -45,
+    "time": "17:00",
+    "note": "دفعة جلسات العلاج الزواجي"
+  },
+  {
+    "key": "pay-0010",
+    "clientKey": "cl-star-g",
+    "amount": "1000.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "daysFromToday": -24,
+    "time": "15:00",
+    "note": "دفعة جلسات الدعم الأسري"
+  },
+  {
+    "key": "pay-0011",
+    "clientKey": "cl-015",
+    "amount": "900.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": 0,
+    "time": "10:45",
+    "note": "دفعة مقدمة عبر إنستاباي"
+  },
+  {
+    "key": "pay-0012",
+    "clientKey": "cl-016",
+    "amount": "450.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": 0,
+    "time": "11:40",
+    "note": "سداد نقدي بالاستقبال"
+  },
+  {
+    "key": "pay-0013",
+    "clientKey": "cl-010",
+    "amount": "1500.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -65,
+    "time": "12:00",
+    "note": "دفعة مقدمة لعدة جلسات"
+  },
+  {
+    "key": "pay-0014",
+    "clientKey": "cl-011",
+    "amount": "1200.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -61,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0015",
+    "clientKey": "cl-012",
+    "amount": "1800.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "daysFromToday": -57,
+    "time": "13:30",
+    "note": "دفعة جزئية"
+  },
+  {
+    "key": "pay-0016",
+    "clientKey": "cl-013",
+    "amount": "2100.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -68,
+    "time": "12:00",
+    "note": "دفعة مقدمة لعدة جلسات"
+  },
+  {
+    "key": "pay-0017",
+    "clientKey": "cl-014",
+    "amount": "880.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -64,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0018",
+    "clientKey": "cl-015",
+    "amount": "1500.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -65,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0019",
+    "clientKey": "cl-016",
+    "amount": "900.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -61,
+    "time": "13:30",
+    "note": "دفعة جزئية"
+  },
+  {
+    "key": "pay-0020",
+    "clientKey": "cl-017",
+    "amount": "1000.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -67,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0021",
+    "clientKey": "cl-018",
+    "amount": "4000.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -73,
+    "time": "12:00",
+    "note": "دفعة مقدمة لعدة جلسات"
+  },
+  {
+    "key": "pay-0022",
+    "clientKey": "cl-019",
+    "amount": "1050.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -69,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0023",
+    "clientKey": "cl-020",
+    "amount": "880.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "daysFromToday": -70,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0024",
+    "clientKey": "cl-021",
+    "amount": "880.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -66,
+    "time": "13:30",
+    "note": "دفعة جزئية"
+  },
+  {
+    "key": "pay-0025",
+    "clientKey": "cl-022",
+    "amount": "1350.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -72,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0026",
+    "clientKey": "cl-023",
+    "amount": "1000.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -73,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0027",
+    "clientKey": "cl-024",
+    "amount": "4000.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -79,
+    "time": "12:00",
+    "note": "دفعة مقدمة لعدة جلسات"
+  },
+  {
+    "key": "pay-0028",
+    "clientKey": "cl-025",
+    "amount": "750.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -75,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0029",
+    "clientKey": "cl-026",
+    "amount": "1200.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -76,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0030",
+    "clientKey": "cl-027",
+    "amount": "1750.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -77,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0031",
+    "clientKey": "cl-028",
+    "amount": "500.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -58,
+    "time": "13:30",
+    "note": "دفعة جزئية"
+  },
+  {
+    "key": "pay-0032",
+    "clientKey": "cl-029",
+    "amount": "1200.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -79,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0033",
+    "clientKey": "cl-030",
+    "amount": "3600.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -85,
+    "time": "12:00",
+    "note": "دفعة مقدمة لعدة جلسات"
+  },
+  {
+    "key": "pay-0034",
+    "clientKey": "cl-031",
+    "amount": "660.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -61,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0035",
+    "clientKey": "cl-032",
+    "amount": "1200.00",
+    "method": "cash",
+    "kind": "deposit",
+    "daysFromToday": -62,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0036",
+    "clientKey": "cl-033",
+    "amount": "1400.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -63,
+    "time": "13:30",
+    "note": "دفعة جزئية"
+  },
+  {
+    "key": "pay-0037",
+    "clientKey": "cl-038",
+    "amount": "900.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -68,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0038",
+    "clientKey": "cl-039",
+    "amount": "700.00",
+    "method": "vodafone_cash",
+    "kind": "deposit",
+    "daysFromToday": -69,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  },
+  {
+    "key": "pay-0039",
+    "clientKey": "cl-040",
+    "amount": "1500.00",
+    "method": "instapay",
+    "kind": "deposit",
+    "daysFromToday": -70,
+    "time": "13:00",
+    "note": "سداد رصيد الجلسات"
+  }
+]

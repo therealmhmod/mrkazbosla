@@ -1,0 +1,6 @@
+{
+  "center_name": "مركز بوصلة للطب النفسي وتعديل السلوك (نسخة تجريبية)",
+  "center_phone": "01000000000",
+  "followup_delay_days": "1",
+  "whatsapp_template": "أهلاً {client_name}، نطمئن عليك من مركز بوصلة بعد جلستك مع {specialist_name} بتاريخ {last_session_date}. يسعدنا تواصلك معنا لأي استفسار على {center_phone}."
+}

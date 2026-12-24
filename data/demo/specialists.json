@@ -1,0 +1,392 @@
+[
+  {
+    "key": "sp-1",
+    "name": "د. طارق المنشاوي",
+    "specialty": "طب نفسي",
+    "phone": "01000000901",
+    "email": "dr.tariq@bousla.demo",
+    "color": "#9A7208",
+    "active": true,
+    "services": [
+      {
+        "serviceKey": "sv-psych",
+        "specialistShare": "270.00"
+      },
+      {
+        "serviceKey": "sv-intake",
+        "specialistShare": "180.00"
+      },
+      {
+        "serviceKey": "sv-cbt",
+        "specialistShare": "190.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      }
+    ]
+  },
+  {
+    "key": "sp-2",
+    "name": "أ. ندى العشري",
+    "specialty": "أخصائية علم نفس إكلينيكي",
+    "phone": "01000000902",
+    "email": "nada.elashry@bousla.demo",
+    "color": "#2563EB",
+    "active": true,
+    "services": [
+      {
+        "serviceKey": "sv-cbt",
+        "specialistShare": "170.00"
+      },
+      {
+        "serviceKey": "sv-behavior",
+        "specialistShare": "150.00"
+      },
+      {
+        "serviceKey": "sv-iq",
+        "specialistShare": "320.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      }
+    ]
+  },
+  {
+    "key": "sp-3",
+    "name": "أ. شريف عبد الباقي",
+    "specialty": "تعديل سلوك",
+    "phone": "01000000903",
+    "email": "sherif.abdelbaki@bousla.demo",
+    "color": "#0F766E",
+    "active": true,
+    "services": [
+      {
+        "serviceKey": "sv-behavior",
+        "specialistShare": "130.00"
+      },
+      {
+        "serviceKey": "sv-child",
+        "specialistShare": "140.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "20:00"
+      }
+    ]
+  },
+  {
+    "key": "sp-4",
+    "name": "أ. رنا الجوهري",
+    "specialty": "تخاطب وتنمية مهارات",
+    "phone": "01000000904",
+    "email": "rana.elgohary@bousla.demo",
+    "color": "#7C3AED",
+    "active": true,
+    "services": [
+      {
+        "serviceKey": "sv-speech",
+        "specialistShare": "145.00"
+      },
+      {
+        "serviceKey": "sv-child",
+        "specialistShare": "150.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "19:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "19:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "19:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "19:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "19:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "10:00",
+        "endTime": "19:00"
+      }
+    ]
+  },
+  {
+    "key": "sp-5",
+    "name": "أ. هالة الشرقاوي",
+    "specialty": "إرشاد أسري",
+    "phone": "01000000905",
+    "email": "hala.elsharkawy@bousla.demo",
+    "color": "#B45309",
+    "active": true,
+    "services": [
+      {
+        "serviceKey": "sv-family",
+        "specialistShare": "200.00"
+      },
+      {
+        "serviceKey": "sv-marital",
+        "specialistShare": "260.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "20:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "20:00"
+      }
+    ]
+  },
+  {
+    "key": "sp-6",
+    "name": "د. حاتم السعيد",
+    "specialty": "علاج زواجي وتقييم نفسي",
+    "phone": "01000000906",
+    "email": "dr.hatem@bousla.demo",
+    "color": "#9F1239",
+    "active": true,
+    "services": [
+      {
+        "serviceKey": "sv-marital",
+        "specialistShare": "280.00"
+      },
+      {
+        "serviceKey": "sv-iq",
+        "specialistShare": "350.00"
+      },
+      {
+        "serviceKey": "sv-adhd",
+        "specialistShare": "260.00"
+      }
+    ],
+    "hours": [
+      {
+        "dayOfWeek": 0,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "21:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "21:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "21:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "21:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "21:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "isDayOff": true,
+        "startTime": null,
+        "endTime": null
+      },
+      {
+        "dayOfWeek": 6,
+        "isDayOff": false,
+        "startTime": "11:00",
+        "endTime": "21:00"
+      }
+    ]
+  }
+]

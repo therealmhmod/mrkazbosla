@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { fetchWithTimeout } from "@/lib/action-timeout";
 import { ar } from "@/lib/i18n/ar";
 import { saveAssessmentReport } from "@/server/actions/assessments";
 
@@ -25,7 +26,7 @@ type UploadedFile = {
 export async function uploadFile(file: File): Promise<UploadedFile> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/files/upload", { method: "POST", body: form });
+  const res = await fetchWithTimeout("/api/files/upload", { method: "POST", body: form });
   const body = (await res.json().catch(() => null)) as UploadedFile | null;
   if (!res.ok || !body?.key) throw new Error(ar.assessments.uploadFailed);
   return body;

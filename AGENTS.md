@@ -30,6 +30,10 @@ The approved UI lives in `docs/index-v3/`. **Before building any screen, open th
 - Directional icons (arrows, chevrons) flip in RTL.
 - Numbers in Western digits (0-9). Phone numbers and amounts rendered with `dir="ltr"` inside RTL text.
 - Currency EGP, shown like `220 ج.م`.
+- **RTL & Forms Conventions:**
+  - Never overlay addons (`"أيام"`, `"ج.م"`, icons, shortcut badges, eye toggles) onto inputs with `position: absolute`. Always use `InputGroup` (`src/components/ui/input.tsx`), where `startAddon`, `<input className="min-w-0 flex-1">`, and `endAddon` are flex siblings.
+  - Use `Input` / `InputGroup` with `dir="ltr"` for numbers, money, phones, emails, and dates — they automatically align to RTL inline-start (`text-end` on a `dir="ltr"` element = physical right). Normalize pasted Arabic-Indic digits with `normalizeDigits()` (`src/lib/digits.ts`).
+  - Physical Tailwind classes (`ml-*`, `mr-*`, `pl-*`, `pr-*`, `left-*`, `right-*`, `text-left`, `text-right`, `rounded-l-*`, `rounded-r-*`, `border-l-*`, `border-r-*`, `space-x-*`) are blocked by `npm run lint:rtl` (run automatically by `npm run lint`); intentional exceptions require an inline `// rtl-allow-physical` comment.
 
 ## Cloudflare Workers Rules
 - No filesystem at runtime, no long-lived connections, no module-level singletons that capture `env`.
@@ -41,6 +45,7 @@ The approved UI lives in `docs/index-v3/`. **Before building any screen, open th
 - Uploads and assessment files go to **Neon Postgres** (`assessment_files` table, `bytea`, max 5 MB, magic-byte validated). Never public. Serve only via an authenticated route handler (`/api/files/[...key]`). No R2 bucket is used.
 - Secrets: Cloudflare Dashboard → Variables and Secrets (type: Secret). Never in `wrangler.jsonc`.
 - **Neon branches & production guard:** Production runs with only the default `production` branch (no `dev`/`test`/`perf` branches attached). All test, seed, perf, and migrate scripts refuse to run against `production`/`main` (`ALLOW_PRODUCTION_MIGRATE=1` only unlocks migrations, never seeds or tests). Before future local development, create fresh branches first: `neon branches create --name dev` and `neon branches create --name test`.
+- **Local Demo Mode (`DEMO_MODE=1`):** Runs locally on `:3100` (`.next-demo/`) against embedded PGlite (`data/demo/.runtime/`, loaded from `data/demo/*.json`). Demo mode is OFF unless `DEMO_MODE=1` is explicitly set, refuses to start in Cloudflare Workers / `APP_ENV=production` / any external `DATABASE_URL` or `NEON_AUTH_BASE_URL`, and **must never be bundled into the Cloudflare Worker** (`next.config.ts` aliases `@/demo/runtime-bridge` to `src/lib/demo-noop-bridge.ts` whenever `DEMO_MODE !== "1"`, verified by `tests/unit/worker-bundle-demo-exclusion.test.ts`). See `docs/DEMO.md`.
 
 ## Authentication and Authorization
 - Better Auth, email + password, **public signup disabled**. Staff accounts are created by `scripts/create-staff.ts`. Verify the signup endpoint is rejected.
@@ -75,6 +80,20 @@ The approved UI lives in `docs/index-v3/`. **Before building any screen, open th
 - Names: files `kebab-case`, components `PascalCase`, DB `snake_case`.
 - Every screen handles loading, empty, and error states.
 - Accessibility: labels, focus states, keyboard-navigable dialogs.
+
+## Loading and Feedback Conventions
+- **Shared primitives (never duplicate ad-hoc spinners):**
+  - `Button` (`src/components/ui/button.tsx`): pass `loading={isPending}` and `loadingText={ar.loading.saving}` on every mutation button; keeps size stable, sets `disabled` + `aria-busy="true"`, and provides instant pressed feedback.
+  - `Skeleton` / `PageLoadingShell` (`src/components/ui/skeleton.tsx`): static layout-matched shapes for every route's `loading.tsx` (zero user data, zero extra Worker CPU).
+  - `NavigationProgress` + `dispatchNavStart()` (`src/components/domain/navigation-progress.tsx`): slim RTL top progress bar; auto-triggers on internal `<a>` clicks, call `dispatchNavStart()` before programmatic `router.push()`.
+  - `NavLinkIndicator` (`src/components/domain/nav-link-indicator.tsx`): uses Next.js `useLinkStatus()` inside `<Link>` for instant nav/tab pending indicators.
+  - `runWithTimeout` / `fetchWithTimeout` (`src/lib/action-timeout.ts`): wrap client server-action and fetch calls so no UI ever hangs indefinitely (18 s default, Arabic timeout/network error).
+  - `SlowWaitNotice` (`src/components/domain/slow-wait-notice.tsx`): shows Neon cold-start notice on slow first load and calm Arabic wait message at 5 s.
+  - `showToast` (`src/components/domain/toast-provider.tsx`) & `OfflineBanner` (`src/components/domain/offline-banner.tsx`).
+  - `useDelayedPending` (`src/lib/use-delayed-pending.ts`): 150 ms delay / 400 ms min-visible anti-flicker hook.
+- **Double-submit prevention:** Money mutations (`markAttended`, `recordPayment`, `recordPayout`) use a `submittingRef` guard in addition to `disabled={isPending}`.
+- **Reduced motion:** All animations (`.bousla-skeleton`, `.bousla-spin`, `.bousla-progress-bar`) stop cleanly under `prefers-reduced-motion: reduce`.
+- **Testing slow states locally:** Set `SLOW_MODE_MS=600` in dev or local demo mode (`src/lib/slow-mode.ts`). Production (`APP_ENV=production`, Cloudflare Workers, or non-demo `NODE_ENV=production`) unconditionally ignores `SLOW_MODE_MS` (verified by `tests/unit/slow-mode.test.ts`).
 
 ## Security and Privacy
 - Sensitive mental-health data. Authenticated access only. No public R2 bucket, no public URLs for files.

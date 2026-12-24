@@ -1,0 +1,1062 @@
+[
+  {
+    "key": "cl-star-a",
+    "fullName": "كريم علاء الدين",
+    "phone": "01000000001",
+    "whatsappPhone": "01000000001",
+    "dateOfBirth": "1994-03-18",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "رحلة علاجية متكاملة: بدأ بكشف طب نفسي مع د. طارق وجلسات علاج معرفي مع أ. ندى بالتوازي، ثم أجرى اختبار ذكاء وتم تحويل المتابعة السلوكية إلى أ. شريف. تحسن واضح في تنظيم النوم والتركيز.",
+    "referralSource": "ترشيح طبيب",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -118,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -118,
+        "endedDaysFromToday": null
+      },
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -110,
+        "endedDaysFromToday": -52
+      },
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -70,
+        "endedDaysFromToday": -65
+      },
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -50,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-star-b",
+    "fullName": "سلمى وائل الشبراوي",
+    "phone": "01000000002",
+    "whatsappPhone": "01000000002",
+    "dateOfBirth": "1998-07-11",
+    "gender": "female",
+    "isChild": false,
+    "caseSummary": "أودعت مبلغ 2200 ج.م مقدمًا لخطة جلسات تعديل سلوك، وتستفيد من خصم 20 ج.م لكل جلسة. ملتزمة بالحضور الأسبوعي.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "20.00",
+    "discountReason": "خصم التزام بخطة 10 جلسات",
+    "status": "active",
+    "registeredDaysFromToday": -35,
+    "careLinks": [
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -35,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-star-c",
+    "fullName": "مصطفى حامد الزيات",
+    "phone": "01000000003",
+    "whatsappPhone": "01000000003",
+    "dateOfBirth": "1989-11-04",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "متابعة قلق عام وضغوط عمل. حضر جلسته الأخيرة دون سداد فوري وعليه مديونية مستحقة.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -45,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -45,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-star-d",
+    "fullName": "دينا هشام البنا",
+    "phone": "01000000004",
+    "whatsappPhone": "01000000004",
+    "dateOfBirth": "1991-05-22",
+    "gender": "female",
+    "isChild": false,
+    "caseSummary": "إرشاد أسري منتظم مع أ. هالة الشرقاوي. لديها رصيد مخصص لجلسات أ. هالة فقط.",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -30,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -30,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-star-e",
+    "fullName": "عمر ياسر الجندي",
+    "phone": "01000000005",
+    "whatsappPhone": "01000000105",
+    "dateOfBirth": "2017-09-12",
+    "gender": "male",
+    "isChild": true,
+    "guardianName": "نهى محمود الجندي",
+    "guardianRelation": "الأم",
+    "guardianPhone": "01000000105",
+    "caseSummary": "طفل في الصف الثالث الابتدائي، يحضر جلسات تعديل سلوك وتخاطب بعد تقييم فرط الحركة وتشتت الانتباه. استجابة ممتازة لخطة النقاط.",
+    "referralSource": "المدرسة",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -65,
+    "careLinks": [
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -65,
+        "endedDaysFromToday": null
+      },
+      {
+        "specialistKey": "sp-4",
+        "startedDaysFromToday": -48,
+        "endedDaysFromToday": null
+      },
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -55,
+        "endedDaysFromToday": -50
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-star-f",
+    "fullName": "حسام الدين فوزي",
+    "phone": "01000000006",
+    "whatsappPhone": "01000000006",
+    "dateOfBirth": "1987-02-14",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "جلسات علاج زواجي بالتوازي مع زوجته ريم عبد الله منصور (ملفان منفصلان ومرتبطان). تقدم جيد في مهارات التواصل.",
+    "referralSource": "ترشيح أسرة",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -50,
+    "careLinks": [
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -50,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": [
+      {
+        "clientKey": "cl-star-g",
+        "relationType": "زوجة"
+      }
+    ]
+  },
+  {
+    "key": "cl-star-g",
+    "fullName": "ريم عبد الله منصور",
+    "phone": "01000000007",
+    "whatsappPhone": "01000000007",
+    "dateOfBirth": "1990-08-29",
+    "gender": "female",
+    "isChild": false,
+    "caseSummary": "جلسات علاج زواجي ودعم أسري مرتبطة بملف الزوج حسام الدين فوزي. ملتزمة بالتدريبات المنزلية.",
+    "referralSource": "ترشيح أسرة",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -50,
+    "careLinks": [
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -50,
+        "endedDaysFromToday": null
+      },
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -25,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": [
+      {
+        "clientKey": "cl-star-f",
+        "relationType": "زوج"
+      }
+    ]
+  },
+  {
+    "key": "cl-star-heavy",
+    "fullName": "وليد محمود الشاذلي",
+    "phone": "01000000008",
+    "whatsappPhone": "01000000008",
+    "dateOfBirth": "1986-04-15",
+    "gender": "male",
+    "isChild": false,
+    "caseSummary": "عميل طويل الأمد على مدار عامين (أكثر من 1000 حدث في المسار) لاستعراض التجميع الشهري وفلتر النطاق الزمني والأداء العالي.",
+    "referralSource": "ترشيح طبيب",
+    "defaultDiscount": "0.00",
+    "status": "active",
+    "registeredDaysFromToday": -735,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -730,
+        "endedDaysFromToday": -400
+      },
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -420,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": [],
+    "heavyTimeline": {
+      "monthsSpan": 24,
+      "attendedSessions": 520,
+      "paymentsCount": 340,
+      "noShows": 60,
+      "cancellations": 60,
+      "doneFollowups": 60,
+      "specialistKeys": [
+        "sp-2",
+        "sp-3"
+      ],
+      "serviceKey": "sv-behavior"
+    }
+  },
+  {
+    "key": "cl-star-empty",
+    "fullName": "يارا سامي عبد الله",
+    "phone": "01000000009",
+    "whatsappPhone": "01000000009",
+    "dateOfBirth": "1997-09-20",
+    "gender": "female",
+    "isChild": false,
+    "caseSummary": "عميلة مسجلة حديثًا اليوم دون مواعيد أو مدفوعات بعد (حالة البداية الفارغة).",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "status": "new",
+    "registeredDaysFromToday": 0,
+    "careLinks": [],
+    "related": []
+  },
+  {
+    "key": "cl-010",
+    "fullName": "يوسف أيمن الشاذلي",
+    "phone": "01000000010",
+    "whatsappPhone": "01000000010",
+    "dateOfBirth": "2018-04-10",
+    "gender": "male",
+    "isChild": true,
+    "guardianName": "أيمن الشاذلي",
+    "guardianRelation": "الأب",
+    "guardianPhone": "0100000110",
+    "caseSummary": "تأخر لغوي بسيط وتحسن في مخارج الحروف.",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -106,
+    "careLinks": [
+      {
+        "specialistKey": "sp-4",
+        "startedDaysFromToday": -106,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-011",
+    "fullName": "مريم مجدي سليمان",
+    "phone": "01000000011",
+    "whatsappPhone": "01000000011",
+    "dateOfBirth": "1996-01-23",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "جلسات علاج معرفي سلوكي لنوبات الهلع.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "30.00",
+    "discountReason": "خصم طالب",
+    "status": "active",
+    "registeredDaysFromToday": -69,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -69,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-012",
+    "fullName": "أحمد فتحي النجار",
+    "phone": "01000000012",
+    "whatsappPhone": "01000000012",
+    "dateOfBirth": "1985-10-12",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "متابعة دوائية لاضطراب النوم والقلق.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -52,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -52,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-013",
+    "fullName": "نورهان سامح الديب",
+    "phone": "01000000013",
+    "whatsappPhone": "01000000013",
+    "dateOfBirth": "1993-06-05",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "إرشاد أسري حول تنظيم العلاقة مع الأبناء المراهقين.",
+    "referralSource": "المدرسة",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -27,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -27,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-014",
+    "fullName": "زياد تامر غنيم",
+    "phone": "01000000014",
+    "whatsappPhone": "01000000014",
+    "dateOfBirth": "2016-11-19",
+    "gender": "male",
+    "isChild": true,
+    "guardianName": "مروة غنيم",
+    "guardianRelation": "الأم",
+    "guardianPhone": "0100000114",
+    "caseSummary": "نوبات غضب مدرسية، خطة تعزيز إيجابي.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -54,
+    "careLinks": [
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -54,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-015",
+    "fullName": "آية عبد الرحمن قنديل",
+    "phone": "01000000015",
+    "whatsappPhone": "01000000015",
+    "dateOfBirth": "2000-02-28",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "قلق الامتحانات وتنظيم الوقت الدراسي.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -109,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -109,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-016",
+    "fullName": "رامي نبيل الخولي",
+    "phone": "01000000016",
+    "whatsappPhone": "01000000016",
+    "dateOfBirth": "1988-09-14",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "ضغوط مهنية واكتئاب خفيف، استجابة مستقرة.",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -73,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -73,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-017",
+    "fullName": "لينا شريف متولي",
+    "phone": "01000000017",
+    "whatsappPhone": "01000000017",
+    "dateOfBirth": "2019-07-03",
+    "gender": "female",
+    "isChild": true,
+    "guardianName": "شريف متولي",
+    "guardianRelation": "الأب",
+    "guardianPhone": "0100000117",
+    "caseSummary": "تنمية مهارات اجتماعية وثقة بالنفس.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -59,
+    "careLinks": [
+      {
+        "specialistKey": "sp-4",
+        "startedDaysFromToday": -59,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-018",
+    "fullName": "هشام محمود عفيفي",
+    "phone": "01000000018",
+    "whatsappPhone": "01000000018",
+    "dateOfBirth": "1982-12-01",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "جلسات تواصل زواجي وإدارة الخلافات.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -75,
+    "careLinks": [
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -75,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-019",
+    "fullName": "ندى وليد الشناوي",
+    "phone": "01000000019",
+    "whatsappPhone": "01000000019",
+    "dateOfBirth": "1995-04-17",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "دعم أسري بعد تغيرات أسرية حديثة.",
+    "referralSource": "المدرسة",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -47,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -47,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-020",
+    "fullName": "آدم محمد السيسي",
+    "phone": "01000000020",
+    "whatsappPhone": "01000000020",
+    "dateOfBirth": "2015-08-25",
+    "gender": "male",
+    "isChild": true,
+    "guardianName": "سارة السيسي",
+    "guardianRelation": "الأم",
+    "guardianPhone": "0100000120",
+    "caseSummary": "صعوبة الالتزام بالتعليمات، تحسن تدريجي.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -59,
+    "careLinks": [
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -59,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-021",
+    "fullName": "ياسمين عادل الجمل",
+    "phone": "01000000021",
+    "whatsappPhone": "01000000021",
+    "dateOfBirth": "1997-11-30",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "إدارة التوتر وبناء عادات يومية صحية.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -85,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -85,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-022",
+    "fullName": "باسم أشرف رزق",
+    "phone": "01000000022",
+    "whatsappPhone": "01000000022",
+    "dateOfBirth": "1990-03-09",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "متابعة شهرية مستقرة للقلق العام.",
+    "referralSource": "المدرسة",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -89,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -89,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-023",
+    "fullName": "ملك إسلام بدوي",
+    "phone": "01000000023",
+    "whatsappPhone": "01000000023",
+    "dateOfBirth": "2014-05-14",
+    "gender": "female",
+    "isChild": true,
+    "guardianName": "إسلام بدوي",
+    "guardianRelation": "الأب",
+    "guardianPhone": "0100000123",
+    "caseSummary": "خجل اجتماعي ومهارات تفاعل مع الأقران.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -47,
+    "careLinks": [
+      {
+        "specialistKey": "sp-4",
+        "startedDaysFromToday": -47,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-024",
+    "fullName": "خالد جمال الصاوي",
+    "phone": "01000000024",
+    "whatsappPhone": "01000000024",
+    "dateOfBirth": "1984-07-21",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "علاج زواجي منتظم أسبوعيًا.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -51,
+    "careLinks": [
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -51,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-025",
+    "fullName": "فريدة هاني علام",
+    "phone": "01000000025",
+    "whatsappPhone": "01000000025",
+    "dateOfBirth": "2018-01-16",
+    "gender": "female",
+    "isChild": true,
+    "guardianName": "داليا علام",
+    "guardianRelation": "الأم",
+    "guardianPhone": "0100000125",
+    "caseSummary": "برنامج تنمية مهارات الانتباه والتخاطب.",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -95,
+    "careLinks": [
+      {
+        "specialistKey": "sp-4",
+        "startedDaysFromToday": -95,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-026",
+    "fullName": "عمرو سعيد بدران",
+    "phone": "01000000026",
+    "whatsappPhone": "01000000026",
+    "dateOfBirth": "1992-08-08",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "علاج معرفي سلوكي للوسواس الفكري البسيط.",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -85,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -85,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-027",
+    "fullName": "هاجر إبراهيم الطيب",
+    "phone": "01000000027",
+    "whatsappPhone": "01000000027",
+    "dateOfBirth": "1986-09-12",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "جلسات إرشاد تربوي للأم.",
+    "referralSource": "ترشيح طبيب",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -94,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -94,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-028",
+    "fullName": "سيف الدين حازم",
+    "phone": "01000000028",
+    "whatsappPhone": "01000000028",
+    "dateOfBirth": "2017-03-27",
+    "gender": "male",
+    "isChild": true,
+    "guardianName": "حازم عبد الله",
+    "guardianRelation": "الأب",
+    "guardianPhone": "0100000128",
+    "caseSummary": "دعم نفسي للأطفال وتفريغ انفعالي.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -93,
+    "careLinks": [
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -93,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-029",
+    "fullName": "منة الله كمال",
+    "phone": "01000000029",
+    "whatsappPhone": "01000000029",
+    "dateOfBirth": "1999-12-04",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "تقييم أولي وتحويل لخطة علاج معرفي.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -56,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -56,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-030",
+    "fullName": "طارق سمير عبد القادر",
+    "phone": "01000000030",
+    "whatsappPhone": "01000000030",
+    "dateOfBirth": "1980-06-15",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "متابعة اضطراب مزاج، التزام ممتاز.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -104,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -104,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-031",
+    "fullName": "جنى معتز الدسوقي",
+    "phone": "01000000031",
+    "whatsappPhone": "01000000031",
+    "dateOfBirth": "2016-10-02",
+    "gender": "female",
+    "isChild": true,
+    "guardianName": "معتز الدسوقي",
+    "guardianRelation": "الأب",
+    "guardianPhone": "0100000131",
+    "caseSummary": "خطة تعديل سلوك وتنظيم وقت المذاكرة.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -21,
+    "careLinks": [
+      {
+        "specialistKey": "sp-3",
+        "startedDaysFromToday": -21,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-032",
+    "fullName": "محمود علاء الجبالي",
+    "phone": "01000000032",
+    "whatsappPhone": "01000000032",
+    "dateOfBirth": "1991-01-19",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "تحسين الثقة بالنفس والمهارات الاجتماعية.",
+    "referralSource": "بحث جوجل",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -53,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -53,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-033",
+    "fullName": "إنجي رأفت نصار",
+    "phone": "01000000033",
+    "whatsappPhone": "01000000033",
+    "dateOfBirth": "1989-05-06",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "إرشاد أسري وتنظيم الروتين المنزلي.",
+    "referralSource": "ترشيح طبيب",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -51,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -51,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-034",
+    "fullName": "مازن وائل خليفة",
+    "phone": "01000000034",
+    "whatsappPhone": "01000000034",
+    "dateOfBirth": "2019-02-11",
+    "gender": "male",
+    "isChild": true,
+    "guardianName": "نهال خليفة",
+    "guardianRelation": "الأم",
+    "guardianPhone": "0100000134",
+    "caseSummary": "عميل جديد، تقييم أولي لتأخر النطق.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "new",
+    "registeredDaysFromToday": -2,
+    "careLinks": [
+      {
+        "specialistKey": "sp-4",
+        "startedDaysFromToday": -2,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-035",
+    "fullName": "رنا حسين الشيمي",
+    "phone": "01000000035",
+    "whatsappPhone": "01000000035",
+    "dateOfBirth": "1994-10-27",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "عميلة جديدة محولة للكشف الأولي.",
+    "referralSource": "ترشيح طبيب",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "new",
+    "registeredDaysFromToday": -3,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -3,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-036",
+    "fullName": "شادي أيمن فرحات",
+    "phone": "01000000036",
+    "whatsappPhone": "01000000036",
+    "dateOfBirth": "1993-04-03",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "بداية جلسات علاج معرفي سلوكي.",
+    "referralSource": "المدرسة",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "new",
+    "registeredDaysFromToday": -4,
+    "careLinks": [
+      {
+        "specialistKey": "sp-2",
+        "startedDaysFromToday": -4,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-037",
+    "fullName": "تسنيم محمد راشد",
+    "phone": "01000000037",
+    "whatsappPhone": "01000000037",
+    "dateOfBirth": "2015-06-22",
+    "gender": "female",
+    "isChild": true,
+    "guardianName": "محمد راشد",
+    "guardianRelation": "الأب",
+    "guardianPhone": "0100000137",
+    "caseSummary": "موعد قادم لإجراء اختبار ذكاء قبل التقديم المدرسي.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "new",
+    "registeredDaysFromToday": -5,
+    "careLinks": [
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -5,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-038",
+    "fullName": "وليد عبد العزيز شاهين",
+    "phone": "01000000038",
+    "whatsappPhone": "01000000038",
+    "dateOfBirth": "1983-11-18",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "أنهى خطة المتابعة الأساسية بنجاح قبل شهرين.",
+    "referralSource": "صديق",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "inactive",
+    "registeredDaysFromToday": -69,
+    "careLinks": [
+      {
+        "specialistKey": "sp-1",
+        "startedDaysFromToday": -69,
+        "endedDaysFromToday": -25
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-039",
+    "fullName": "عبير مجدي السباعي",
+    "phone": "01000000039",
+    "whatsappPhone": "01000000039",
+    "dateOfBirth": "1987-07-09",
+    "gender": "female",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "توقفت مؤقتًا بعد تحسن ملحوظ.",
+    "referralSource": "فيسبوك",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "inactive",
+    "registeredDaysFromToday": -27,
+    "careLinks": [
+      {
+        "specialistKey": "sp-5",
+        "startedDaysFromToday": -27,
+        "endedDaysFromToday": -25
+      }
+    ],
+    "related": []
+  },
+  {
+    "key": "cl-040",
+    "fullName": "عادل محسن الطويل",
+    "phone": "01000000040",
+    "whatsappPhone": "01000000040",
+    "dateOfBirth": "1979-12-20",
+    "gender": "male",
+    "isChild": false,
+    "guardianName": null,
+    "guardianRelation": null,
+    "guardianPhone": null,
+    "caseSummary": "جلسات إرشاد زواجي، متابعة منتظمة.",
+    "referralSource": "ترشيح طبيب",
+    "defaultDiscount": "0.00",
+    "discountReason": null,
+    "status": "active",
+    "registeredDaysFromToday": -22,
+    "careLinks": [
+      {
+        "specialistKey": "sp-6",
+        "startedDaysFromToday": -22,
+        "endedDaysFromToday": null
+      }
+    ],
+    "related": []
+  }
+]

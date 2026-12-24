@@ -8,11 +8,10 @@ import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, InputGroup, Select, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ar } from "@/lib/i18n/ar";
 import { piastersToDecimalString, parseToPiasters } from "@/lib/money";
-import { cn } from "@/lib/utils";
 import { saveClient } from "@/server/actions/clients";
 
 export type ClientFormValues = {
@@ -269,10 +268,13 @@ export function ClientForm({
         icon={<Link2 className="w-5 h-5" aria-hidden="true" />}
       >
         <Field label={ar.clients.defaultDiscount} htmlFor="client-defaultDiscount" error={errors.defaultDiscount?.message}>
-          <div className="relative">
-            <Input id="client-defaultDiscount" dir="ltr" inputMode="decimal" {...register("defaultDiscount")} className="text-start pe-12" />
-            <span className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted">{ar.services.amountUnit}</span>
-          </div>
+          <InputGroup
+            id="client-defaultDiscount"
+            dir="ltr"
+            inputMode="decimal"
+            {...register("defaultDiscount")}
+            endAddon={ar.services.amountUnit}
+          />
         </Field>
         <Field label={ar.clients.discountReason} htmlFor="client-discountReason">
           <Input id="client-discountReason" {...register("discountReason")} />
@@ -335,12 +337,13 @@ export function ClientForm({
       ) : null}
 
       <div className="flex items-center gap-3">
-        <Button type="submit" variant="primary" size="lg" disabled={isPending} className={cn(isPending && "opacity-60")}>
+        <Button type="submit" variant="primary" size="lg" loading={isPending} loadingText={ar.loading.saving}>
           {ar.clients.saveClient}
         </Button>
         <Button
           variant="outline"
           size="lg"
+          disabled={isPending}
           onClick={() => router.push("/clients")}
         >
           {ar.clients.cancel}

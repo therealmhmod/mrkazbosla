@@ -4,6 +4,9 @@ import { Pool } from "@neondatabase/serverless";
 import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
 import { cache } from "react";
 
+import { createDemoRequestDb } from "@/demo/runtime-bridge";
+import { getBindings } from "@/lib/cloudflare";
+import { assertDemoModeSafe, isDemoMode } from "@/lib/demo-mode";
 import { getDatabaseUrl } from "@/lib/env";
 
 import * as schema from "./schema";
@@ -29,6 +32,10 @@ export function getRows<T = Record<string, unknown>>(result: unknown): T[] {
  * supports full interactive transactions + PL/pgSQL functions.
  */
 export function createRequestDb(): { db: Db; close: () => Promise<void> } {
+  if (isDemoMode()) {
+    assertDemoModeSafe(getBindings());
+    return createDemoRequestDb();
+  }
   const pool = new Pool({
     connectionString: getDatabaseUrl(),
     max: 1,

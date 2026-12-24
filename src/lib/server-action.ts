@@ -5,6 +5,7 @@ import type { ZodType } from "zod";
 import { createRequestDb, type Db } from "@/db";
 import type { StaffUser } from "@/lib/auth/server";
 import { ar } from "@/lib/i18n/ar";
+import { maybeSlowModeDelay } from "@/lib/slow-mode";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -64,6 +65,7 @@ export async function withStaffAction<TInput, T>(
 
   const { db, close } = createRequestDb();
   try {
+    await maybeSlowModeDelay();
     const data = await handler(parsed.data, { user, db });
     return ok(data);
   } catch (error) {

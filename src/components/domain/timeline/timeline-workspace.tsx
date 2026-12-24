@@ -3,12 +3,14 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { Money, Num } from "@/components/domain/format";
+import { dispatchNavStart } from "@/components/domain/navigation-progress";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { SkeletonTimelineLanes } from "@/components/ui/skeleton";
 import { addDaysToDateString } from "@/lib/dates";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
@@ -47,6 +49,7 @@ export function TimelineWorkspace({
   todayCairoDate: string;
 }) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [fromVal, setFromVal] = useState(from ?? "");
   const [toVal, setToVal] = useState(to ?? "");
   const [clientError, setClientError] = useState<string | null>(
@@ -74,6 +77,13 @@ export function TimelineWorkspace({
     return `/clients/${data.clientId}?${params.toString()}`;
   }
 
+  function navigateTimeline(url: string) {
+    dispatchNavStart();
+    startTransition(() => {
+      router.push(url);
+    });
+  }
+
   function applyRange(nextFrom: string, nextTo: string) {
     if (nextFrom && nextTo && nextFrom > nextTo) {
       setClientError(ar.timeline.invalidDateRange);
@@ -82,14 +92,14 @@ export function TimelineWorkspace({
     setClientError(null);
     setFromVal(nextFrom);
     setToVal(nextTo);
-    router.push(buildUrl({ from: nextFrom || null, to: nextTo || null }));
+    navigateTimeline(buildUrl({ from: nextFrom || null, to: nextTo || null }));
   }
 
   function onClear() {
     setClientError(null);
     setFromVal("");
     setToVal("");
-    router.push(buildUrl({ from: null, to: null }));
+    navigateTimeline(buildUrl({ from: null, to: null }));
   }
 
   function toggleLegendType(type: string) {
@@ -101,7 +111,7 @@ export function TimelineWorkspace({
     } else {
       next = [...activeTypes, type];
     }
-    router.push(buildUrl({ types: next }));
+    navigateTimeline(buildUrl({ types: next }));
   }
 
   const last30From = addDaysToDateString(todayCairoDate, -29);
@@ -348,38 +358,45 @@ export function TimelineWorkspace({
         </div>
 
         {/* Active View Body */}
-        {displayError ? null : data.buckets.length === 0 ? (
-          <EmptyState title={ar.profile.tabs.timeline} text={ar.timeline.empty} />
-        ) : view === "swimlanes" ? (
-          <TimelineSwimlanes
-            clientId={data.clientId}
-            lanes={data.lanes}
-            months={data.months}
-            buckets={data.buckets}
-            transfers={data.transfers}
-            filterQuery={filterQuery}
-            onSelectEvent={setSelectedEvent}
-          />
-        ) : view === "map" ? (
-          <TimelineMindMapLazy
-            clientId={data.clientId}
-            clientName={data.clientName}
-            registrationDate={data.summary.registrationDate}
-            lanes={data.lanes}
-            buckets={data.buckets}
-            transfers={data.transfers}
-            filterQuery={filterQuery}
-            onSelectEvent={setSelectedEvent}
-          />
-        ) : (
-          <TimelineList
-            clientId={data.clientId}
-            initialEvents={data.initialListEvents}
-            initialNextCursor={data.initialListNextCursor}
-            filterQuery={filterQuery}
-            onSelectEvent={setSelectedEvent}
-          />
-        )}
+        <div
+          aria-busy={isPending || undefined}
+          className={cn("transition-opacity", isPending && "opacity-60 pointer-events-none")}
+        >
+          {isPending ? (
+            <SkeletonTimelineLanes />
+          ) : displayError ? null : data.buckets.length === 0 ? (
+            <EmptyState title={ar.profile.tabs.timeline} text={ar.timeline.empty} />
+          ) : view === "swimlanes" ? (
+            <TimelineSwimlanes
+              clientId={data.clientId}
+              lanes={data.lanes}
+              months={data.months}
+              buckets={data.buckets}
+              transfers={data.transfers}
+              filterQuery={filterQuery}
+              onSelectEvent={setSelectedEvent}
+            />
+          ) : view === "map" ? (
+            <TimelineMindMapLazy
+              clientId={data.clientId}
+              clientName={data.clientName}
+              registrationDate={data.summary.registrationDate}
+              lanes={data.lanes}
+              buckets={data.buckets}
+              transfers={data.transfers}
+              filterQuery={filterQuery}
+              onSelectEvent={setSelectedEvent}
+            />
+          ) : (
+            <TimelineList
+              clientId={data.clientId}
+              initialEvents={data.initialListEvents}
+              initialNextCursor={data.initialListNextCursor}
+              filterQuery={filterQuery}
+              onSelectEvent={setSelectedEvent}
+            />
+          )}
+        </div>
 
         <p className="px-4 py-2.5 border-t border-line text-xs text-muted bg-subtle/40">
           {ar.timeline.legendNote}

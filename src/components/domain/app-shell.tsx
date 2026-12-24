@@ -10,6 +10,7 @@ import {
   Menu,
   PhoneCall,
   Plus,
+  RotateCcw,
   ScrollText,
   Search,
   Settings,
@@ -17,18 +18,24 @@ import {
   UserPlus,
   Users,
   Wallet,
+  X,
   House,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { InputGroup } from "@/components/ui/input";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
 
 import { Avatar } from "./avatar";
+import { DemoUiHelpers } from "./demo-ui-helpers";
+import { NavLinkIndicator } from "./nav-link-indicator";
+import { dispatchNavStart } from "./navigation-progress";
 import { SignOutButton } from "./sign-out-button";
+import { SessionWarmMarker } from "./slow-wait-notice";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; match: string };
 
@@ -82,6 +89,7 @@ function Sidebar({ pathname, userLabel }: { pathname: string; userLabel: string 
             >
               <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span className="flex-1">{item.label}</span>
+              <NavLinkIndicator />
             </Link>
           );
         })}
@@ -100,42 +108,108 @@ function Sidebar({ pathname, userLabel }: { pathname: string; userLabel: string 
   );
 }
 
-function Topbar({ pathname, userLabel }: { pathname: string; userLabel: string }) {
+function Topbar({
+  pathname,
+  userLabel,
+  isDemo,
+  onRequestDemoReset,
+}: {
+  pathname: string;
+  userLabel: string;
+  isDemo: boolean;
+  onRequestDemoReset: () => void;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [shortcutLabel, setShortcutLabel] = useState("Ctrl K");
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   void pathname;
 
   useEffect(() => {
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const t = setTimeout(() => {
+      if (isMac) setShortcutLabel("⌘ K");
+      setIsTouchDevice(coarse);
+    }, 0);
+
     function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        document.querySelector<HTMLInputElement>('input[name="q"]')?.focus();
+        searchInputRef.current?.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
+
+  const showShortcutBadge = !searchFocused && searchValue.length === 0 && !isTouchDevice;
+
   return (
     <header className="no-print sticky top-0 z-30 flex items-center gap-3 h-16 px-4 lg:px-8 border-b border-line bg-card/95 backdrop-blur">
-      <form action="/clients" method="get" className="relative flex-1 min-w-0 max-w-xl" role="search">
-        <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
-          <Search className="w-4 h-4" aria-hidden="true" />
-        </span>
-        <input
-          type="search"
+      <form
+        action="/clients"
+        method="get"
+        onSubmit={() => dispatchNavStart()}
+        className="flex-1 min-w-0 md:min-w-[280px] lg:min-w-[360px] max-w-xl me-auto"
+        role="search"
+      >
+        <InputGroup
+          ref={searchInputRef}
+          type="text"
+          inputMode="search"
           name="q"
+          value={searchValue}
+          onChange={(e) => setSearchValue(e.target.value)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              if (searchValue.length > 0) {
+                setSearchValue("");
+              } else {
+                searchInputRef.current?.blur();
+              }
+            }
+          }}
           aria-label={ar.shell.searchLabel}
           placeholder={ar.shell.searchPlaceholder}
-          className="h-11 w-full rounded-lg border border-line bg-subtle px-3 ps-10 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+          containerClassName="bg-subtle"
+          startAddon={<Search className="w-4 h-4" aria-hidden="true" />}
+          endAddon={
+            searchValue.length > 0 ? (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setSearchValue("");
+                  searchInputRef.current?.focus();
+                }}
+                aria-label={ar.shell.clearSearch}
+                data-testid="global-search-clear"
+                className="inline-flex w-7 h-7 items-center justify-center rounded-md text-muted hover:bg-card hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            ) : showShortcutBadge ? (
+              <kbd
+                data-testid="global-search-kbd"
+                dir="ltr"
+                className="hidden md:inline-flex h-6 items-center rounded border border-line bg-card px-1.5 text-xs text-muted pointer-events-none select-none whitespace-nowrap"
+              >
+                {shortcutLabel}
+              </kbd>
+            ) : undefined
+          }
         />
-        <kbd
-          className="hidden lg:inline-flex absolute end-3 top-1/2 -translate-y-1/2 h-6 items-center rounded border border-line bg-card px-1.5 text-xs text-muted"
-          dir="ltr"
-        >
-          Ctrl K
-        </kbd>
       </form>
-      <div className="flex-1" />
 
       <div className="relative">
         <button
@@ -232,6 +306,20 @@ function Topbar({ pathname, userLabel }: { pathname: string; userLabel: string }
               <ScrollText className="w-4 h-4 text-primary" aria-hidden="true" />
               {ar.nav.audit}
             </Link>
+            {isDemo ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onRequestDemoReset();
+                }}
+                className="w-full flex items-center gap-3 rounded-lg px-3 h-10 text-sm text-amber-900 hover:bg-amber-50"
+              >
+                <RotateCcw className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                {ar.demo.resetButton}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -270,17 +358,35 @@ function MobileNav({ pathname }: { pathname: string }) {
 
 export function AppShell({
   userLabel,
+  isDemo = false,
+  showDemoBanner = false,
   children,
 }: {
   userLabel: string;
+  isDemo?: boolean;
+  showDemoBanner?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "/";
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   return (
     <div className="flex min-h-screen bg-canvas">
+      <SessionWarmMarker />
       <Sidebar pathname={pathname} userLabel={userLabel} />
       <div className="flex-1 min-w-0 flex flex-col">
-        <Topbar pathname={pathname} userLabel={userLabel} />
+        {isDemo ? (
+          <DemoUiHelpers
+            showBanner={showDemoBanner}
+            confirmOpen={resetConfirmOpen}
+            onConfirmOpenChange={setResetConfirmOpen}
+          />
+        ) : null}
+        <Topbar
+          pathname={pathname}
+          userLabel={userLabel}
+          isDemo={isDemo}
+          onRequestDemoReset={() => setResetConfirmOpen(true)}
+        />
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8">{children}</main>
       </div>
       <MobileNav pathname={pathname} />

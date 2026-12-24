@@ -1,0 +1,68 @@
+[
+  {
+    "key": "po-1",
+    "specialistKey": "sp-1",
+    "amount": "2400.00",
+    "method": "instapay",
+    "daysFromToday": -15,
+    "time": "18:00",
+    "periodFromDays": -60,
+    "periodToDays": -16,
+    "note": "دفعة مستحقات الشهر الماضي"
+  },
+  {
+    "key": "po-2",
+    "specialistKey": "sp-2",
+    "amount": "1800.00",
+    "method": "vodafone_cash",
+    "daysFromToday": -14,
+    "time": "17:30",
+    "periodFromDays": -60,
+    "periodToDays": -15,
+    "note": "تحويل فودافون كاش — دفعة جزئية"
+  },
+  {
+    "key": "po-3",
+    "specialistKey": "sp-3",
+    "amount": "1500.00",
+    "method": "cash",
+    "daysFromToday": -10,
+    "time": "19:00",
+    "periodFromDays": -45,
+    "periodToDays": -11,
+    "note": "تسوية جزئية نقدًا"
+  },
+  {
+    "key": "po-4",
+    "specialistKey": "sp-4",
+    "amount": "1000.00",
+    "method": "instapay",
+    "daysFromToday": -12,
+    "time": "16:30",
+    "periodFromDays": -45,
+    "periodToDays": -13,
+    "note": "دفعة مستحقات التخاطب"
+  },
+  {
+    "key": "po-5",
+    "specialistKey": "sp-5",
+    "amount": "1200.00",
+    "method": "vodafone_cash",
+    "daysFromToday": -11,
+    "time": "17:00",
+    "periodFromDays": -45,
+    "periodToDays": -12,
+    "note": "دفعة مستحقات الإرشاد الأسري"
+  },
+  {
+    "key": "po-6",
+    "specialistKey": "sp-6",
+    "amount": "1600.00",
+    "method": "instapay",
+    "daysFromToday": -9,
+    "time": "18:30",
+    "periodFromDays": -45,
+    "periodToDays": -10,
+    "note": "دفعة مستحقات العلاج الزواجي والاختبارات"
+  }
+]

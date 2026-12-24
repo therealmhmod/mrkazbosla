@@ -57,6 +57,59 @@ body {
   animation: toast-in 0.25s ease-out;
 }
 
+/* Loading primitives: consistent tokens + reduced-motion safety. */
+@keyframes bousla-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes bousla-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bousla-skeleton {
+  background-color: color-mix(in srgb, var(--color-line) 75%, transparent);
+  animation: bousla-pulse 1.5s ease-in-out infinite;
+}
+
+.bousla-spin {
+  animation: bousla-spin 0.7s linear infinite;
+}
+
+.bousla-progress-bar {
+  background-image: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  transition: width 220ms ease-out, opacity 200ms ease-out;
+}
+
+/* Hide native number spinners when paired with unit addons in InputGroup. */
+.bousla-no-spin::-webkit-outer-spin-button,
+.bousla-no-spin::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.bousla-no-spin {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bousla-skeleton,
+  .bousla-spin,
+  .toast-in {
+    animation: none !important;
+  }
+  .bousla-progress-bar {
+    transition: none !important;
+  }
+}
+
 /* Statement printing: show only #print-area (see index-v3 print rules). */
 @media print {
   body * {

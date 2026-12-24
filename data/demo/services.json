@@ -1,0 +1,92 @@
+[
+  {
+    "key": "sv-psych",
+    "name": "جلسة طب نفسي",
+    "category": "طب نفسي",
+    "price": "450.00",
+    "durationMinutes": 45,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-intake",
+    "name": "كشف وتقييم أولي",
+    "category": "طب نفسي",
+    "price": "300.00",
+    "durationMinutes": 30,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-behavior",
+    "name": "جلسة تعديل سلوك",
+    "category": "تعديل سلوك",
+    "price": "220.00",
+    "durationMinutes": 60,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-cbt",
+    "name": "جلسة علاج معرفي سلوكي",
+    "category": "طب نفسي",
+    "price": "300.00",
+    "durationMinutes": 60,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-speech",
+    "name": "جلسة تخاطب وتنمية مهارات",
+    "category": "تعديل سلوك",
+    "price": "250.00",
+    "durationMinutes": 45,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-child",
+    "name": "جلسة دعم نفسي للأطفال",
+    "category": "تعديل سلوك",
+    "price": "250.00",
+    "durationMinutes": 45,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-family",
+    "name": "جلسة دعم وإرشاد أسري",
+    "category": "دعم أسري",
+    "price": "350.00",
+    "durationMinutes": 60,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-marital",
+    "name": "جلسة علاج زواجي",
+    "category": "علاج زواجي",
+    "price": "500.00",
+    "durationMinutes": 60,
+    "isAssessment": false,
+    "active": true
+  },
+  {
+    "key": "sv-iq",
+    "name": "اختبار ذكاء (ستانفورد بينيه)",
+    "category": "اختبارات",
+    "price": "600.00",
+    "durationMinutes": 90,
+    "isAssessment": true,
+    "active": true
+  },
+  {
+    "key": "sv-adhd",
+    "name": "مقياس تقييم فرط الحركة وتشتت الانتباه",
+    "category": "اختبارات",
+    "price": "450.00",
+    "durationMinutes": 60,
+    "isAssessment": true,
+    "active": true
+  }
+]

@@ -1,11 +1,13 @@
+import { resolve } from "node:path";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
+const isDemoBuild = process.env.DEMO_MODE === "1";
 
 // Local `next dev` gets Cloudflare bindings from wrangler.jsonc;
-// production builds are unaffected.
-if (isDev) {
+// production builds and local demo mode are unaffected.
+if (isDev && !isDemoBuild) {
   initOpenNextCloudflareForDev();
 }
 
@@ -28,7 +30,10 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // Never send HSTS over http://localhost in local demo mode; production always sends it.
+  ...(isDemoBuild
+    ? []
+    : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
 ];
 
 // Authenticated app pages must never be stored by shared caches.
@@ -56,6 +61,28 @@ const protectedSources = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  ...(isDemoBuild
+    ? {
+        distDir: process.env.NEXT_DIST_DIR || ".next-demo",
+        serverExternalPackages: ["@electric-sql/pglite"],
+      }
+    : {
+        // Production / Cloudflare builds exclude all demo code and PGlite
+        // by aliasing the demo runtime bridge to a tiny throwing stub.
+        turbopack: {
+          resolveAlias: {
+            "@/demo/runtime-bridge": "./src/lib/demo-noop-bridge.ts",
+          },
+        },
+        webpack(config) {
+          config.resolve = config.resolve ?? {};
+          config.resolve.alias = {
+            ...(config.resolve.alias ?? {}),
+            "@/demo/runtime-bridge": resolve(process.cwd(), "src/lib/demo-noop-bridge.ts"),
+          };
+          return config;
+        },
+      }),
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

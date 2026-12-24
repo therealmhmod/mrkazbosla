@@ -4,6 +4,9 @@ import { createNeonAuth } from "@neon/auth/next/server";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
+import { getDemoStaffUser } from "@/demo/runtime-bridge";
+import { getBindings } from "@/lib/cloudflare";
+import { assertDemoModeSafe, isDemoMode } from "@/lib/demo-mode";
 import { getAuthBaseUrl, getAuthCookieSecret } from "@/lib/env";
 
 export type StaffUser = {
@@ -63,6 +66,10 @@ async function getStaffUserViaUpstream(): Promise<StaffUser | null> {
 }
 
 const readStaffSessionCached = cache(async (): Promise<StaffUser | null> => {
+  if (isDemoMode()) {
+    assertDemoModeSafe(getBindings());
+    return getDemoStaffUser();
+  }
   try {
     const { data, error } = await getAuth().getSession();
     if (error) {

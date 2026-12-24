@@ -2,12 +2,16 @@
 
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
+import { SlowWaitNotice } from "@/components/domain/slow-wait-notice";
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input, InputGroup, Select } from "@/components/ui/input";
+import { runWithTimeout } from "@/lib/action-timeout";
+import { normalizeDigits } from "@/lib/digits";
 import { ar } from "@/lib/i18n/ar";
 import { formatMoney, parseToPiasters } from "@/lib/money";
 import { recordPayment } from "@/server/actions/billing";
@@ -33,6 +37,7 @@ export function AddPaymentDialog({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const submittingRef = useRef(false);
 
   const parsed = (() => {
     try {
@@ -44,23 +49,32 @@ export function AddPaymentDialog({
   const balanceAfter = kind === "refund" ? currentBalancePiasters - parsed : currentBalancePiasters + parsed;
 
   function submit() {
+    if (submittingRef.current || isPending) return;
+    submittingRef.current = true;
     startTransition(async () => {
       setError(null);
-      const result = await recordPayment({
-        clientId,
-        amount,
-        method,
-        kind,
-        restrictedSpecialistId: restrictedId || null,
-        note,
-      });
-      if (result.ok) {
-        setOpen(false);
-        setAmount("");
-        setNote("");
-        router.refresh();
-      } else {
-        setError(result.error);
+      try {
+        const result = await runWithTimeout(() =>
+          recordPayment({
+            clientId,
+            amount,
+            method,
+            kind,
+            restrictedSpecialistId: restrictedId || null,
+            note,
+          }),
+        );
+        if (result.ok) {
+          showToast(ar.loading.savedSuccess, "success");
+          setOpen(false);
+          setAmount("");
+          setNote("");
+          router.refresh();
+        } else {
+          setError(result.error ?? ar.actionErrors.generic);
+        }
+      } finally {
+        submittingRef.current = false;
       }
     });
   }
@@ -77,30 +91,33 @@ export function AddPaymentDialog({
         title={ar.billing.recordPayment}
         footer={
           <>
-            <Button variant="primary" onClick={submit} disabled={isPending}>
+            <Button
+              variant="primary"
+              onClick={submit}
+              loading={isPending}
+              loadingText={ar.loading.saving}
+            >
               {ar.billing.savePayment}
             </Button>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={isPending}>
               {ar.common.cancel}
             </Button>
+            <SlowWaitNotice pending={isPending} className="ms-auto" />
           </>
         }
       >
         <div className="flex flex-col gap-4">
           <Field label={ar.billing.amount} htmlFor="pay-amount" required>
-            <div className="relative">
-              <Input
-                id="pay-amount"
-                dir="ltr"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="h-12 text-start pe-12 text-lg"
-              />
-              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-muted">
-                {ar.services.amountUnit}
-              </span>
-            </div>
+            <InputGroup
+              id="pay-amount"
+              dir="ltr"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(normalizeDigits(e.target.value))}
+              containerClassName="h-12"
+              className="text-lg"
+              endAddon={ar.services.amountUnit}
+            />
           </Field>
           <Field label={ar.billing.method} htmlFor="pay-method">
             <Select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as Method)}>

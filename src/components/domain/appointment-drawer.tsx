@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { Avatar } from "@/components/domain/avatar";
+import { SlowWaitNotice } from "@/components/domain/slow-wait-notice";
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { runWithTimeout } from "@/lib/action-timeout";
 import { ar } from "@/lib/i18n/ar";
 import { formatMoney, parseToPiasters } from "@/lib/money";
 import {
@@ -179,36 +182,45 @@ export function AppointmentDrawer({
           setError(ar.appointmentErrors.serviceNotOffered);
           return;
         }
-        const result = await createAppointment({
-          clientId,
-          specialistId,
-          serviceId: service.serviceId,
-          date,
-          time,
-          durationMinutes,
-          recurrenceWeeks: recurrence ? weeks : 1,
-          notes,
-        });
+        const result = await runWithTimeout(() =>
+          createAppointment({
+            clientId,
+            specialistId,
+            serviceId: service.serviceId,
+            date,
+            time,
+            durationMinutes,
+            recurrenceWeeks: recurrence ? weeks : 1,
+            notes,
+          }),
+        );
         if (result.ok) {
           if (result.data.clientConflictWarning) {
             setWarning(result.data.clientConflictWarning);
             return;
           }
+          showToast(ar.loading.savedSuccess, "success");
           router.push(hrefWithDate(closeHref, date));
           router.refresh();
-        } else setError(result.error);
+        } else setError(result.error ?? ar.actionErrors.generic);
       } else if (mode === "edit" && initial) {
-        const result = await updateAppointment({ id: initial.id, date, time, durationMinutes, notes });
+        const result = await runWithTimeout(() =>
+          updateAppointment({ id: initial.id, date, time, durationMinutes, notes }),
+        );
         if (result.ok) {
+          showToast(ar.loading.savedSuccess, "success");
           router.push(closeHref);
           router.refresh();
-        } else setError(result.error);
+        } else setError(result.error ?? ar.actionErrors.generic);
       } else if (mode === "reschedule" && initial) {
-        const result = await rescheduleAppointment({ id: initial.id, date, time });
+        const result = await runWithTimeout(() =>
+          rescheduleAppointment({ id: initial.id, date, time }),
+        );
         if (result.ok) {
+          showToast(ar.loading.savedSuccess, "success");
           router.push(hrefWithDate(closeHref, date));
           router.refresh();
-        } else setError(result.error);
+        } else setError(result.error ?? ar.actionErrors.generic);
       }
     });
   }
@@ -455,16 +467,23 @@ export function AppointmentDrawer({
         </div>
 
         <div className="flex items-center gap-2 px-6 py-4 border-t border-line bg-subtle/60">
-          <Button variant="primary" onClick={onSubmit} disabled={isPending || blocked}>
+          <Button
+            variant="primary"
+            onClick={onSubmit}
+            loading={isPending}
+            loadingText={ar.loading.saving}
+            disabled={blocked}
+          >
             {mode === "create"
               ? recurrence
                 ? `${ar.common.save} ${weeks} ${ar.calendar.saveAppointments}`
                 : ar.calendar.saveAppointment
               : ar.common.save}
           </Button>
-          <Button variant="ghost" onClick={() => router.push(closeHref)}>
+          <Button variant="ghost" onClick={() => router.push(closeHref)} disabled={isPending}>
             {ar.common.cancel}
           </Button>
+          <SlowWaitNotice pending={isPending} className="ms-auto" />
         </div>
       </aside>
     </>

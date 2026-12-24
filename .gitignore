@@ -22,3 +22,6 @@ wrangler.local.jsonc
 .local-files/
 .local/
 perf-reports/
+.next-demo/
+data/demo/.runtime/
+demo-output/

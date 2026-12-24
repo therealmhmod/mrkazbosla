@@ -4,6 +4,7 @@ import { Avatar } from "@/components/domain/avatar";
 import { FinanceAttendanceTab } from "@/components/domain/finance/finance-attendance-tab";
 import { FinanceRevenueTab } from "@/components/domain/finance/finance-revenue-tab";
 import { Money, Num, Phone } from "@/components/domain/format";
+import { NavLinkIndicator } from "@/components/domain/nav-link-indicator";
 import { QuickPaymentDialog } from "@/components/domain/quick-payment-dialog";
 import { Card, PageHead } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -299,11 +300,12 @@ export default async function FinancePage({
             href={`/finance?tab=${t.key}`}
             aria-current={tab === t.key ? "page" : undefined}
             className={cn(
-              "inline-flex items-center px-4 h-11 text-sm font-medium border-b-2 -mb-px whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+              "inline-flex items-center gap-2 px-4 h-11 text-sm font-medium border-b-2 -mb-px whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
               tab === t.key ? "border-primary text-primary-700" : "border-transparent text-muted hover:text-ink",
             )}
           >
-            {t.label}
+            <span>{t.label}</span>
+            <NavLinkIndicator className="text-primary-700" />
           </Link>
         ))}
       </nav>

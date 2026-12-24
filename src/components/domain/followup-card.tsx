@@ -6,10 +6,12 @@ import { useMemo, useState, useTransition } from "react";
 
 import { Avatar } from "@/components/domain/avatar";
 import { Phone } from "@/components/domain/format";
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { runWithTimeout } from "@/lib/action-timeout";
 import { ar } from "@/lib/i18n/ar";
 import { cn } from "@/lib/utils";
 import { normalizeEgyptianWhatsApp, renderWhatsAppTemplate } from "@/lib/whatsapp";
@@ -68,20 +70,28 @@ export function FollowupCard({
     startTransition(async () => {
       setError(null);
       setSaved(false);
-      const result = await updateFollowup({ id: item.id, ...patch });
+      const result = await runWithTimeout(() => updateFollowup({ id: item.id, ...patch }));
       if (result.ok) {
         setSaved(true);
+        if (patch.status === "done") showToast(ar.followups.saved, "success");
         router.refresh();
       } else {
         if (patch.status) setStatus(prevStatus); // Rollback on error
-        setError(result.error);
+        setError(result.error ?? ar.actionErrors.generic);
       }
     });
   }
 
   return (
     <Card>
-      <div className={cn("p-5 flex flex-col gap-4", status === "done" && "bg-subtle/50")}>
+      <div
+        aria-busy={isPending || undefined}
+        className={cn(
+          "p-5 flex flex-col gap-4 transition-opacity",
+          status === "done" && "bg-subtle/50",
+          isPending && "opacity-75",
+        )}
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Avatar name={item.clientName} />
@@ -203,7 +213,8 @@ export function FollowupCard({
           <Button
             size="sm"
             variant="outline"
-            disabled={isPending}
+            loading={isPending}
+            loadingText={ar.loading.saving}
             onClick={() => save({ note })}
           >
             {ar.common.save}
@@ -212,7 +223,8 @@ export function FollowupCard({
             <Button
               size="sm"
               variant="success"
-              disabled={isPending}
+              loading={isPending}
+              loadingText={ar.loading.saving}
               onClick={() => save({ status: "done", note })}
             >
               {ar.followups.markDone}

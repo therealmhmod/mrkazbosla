@@ -6,8 +6,9 @@ import { useState, useTransition } from "react";
 import { Money } from "@/components/domain/format";
 import { Button } from "@/components/ui/button";
 import { CardHead } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { InputGroup } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { normalizeDigits } from "@/lib/digits";
 import { ar } from "@/lib/i18n/ar";
 import { formatMoney, parseToPiasters, piastersToDecimalString } from "@/lib/money";
 import { saveSpecialistServices } from "@/server/actions/specialists";
@@ -110,24 +111,21 @@ export function SpecialistServicesMatrix({
                     {price !== null ? <Money piasters={price} /> : row.price}
                   </td>
                   <td className="px-4 py-3 align-middle">
-                    <div className="relative w-36">
-                      <Input
-                        dir="ltr"
-                        inputMode="decimal"
-                        disabled={!row.available}
-                        aria-label={`${ar.specialists.specialistShareColumn}: ${row.serviceName}`}
-                        value={row.specialistShare ? piastersToDecimalString(parseToPiasters(row.specialistShare)) : ""}
-                        onChange={(e) =>
-                          update(row.serviceId, {
-                            specialistShare: e.target.value === "" ? null : piastersToDecimalString(safeParse(e.target.value) ?? 0),
-                          })
-                        }
-                        className="h-10 text-start pe-12"
-                      />
-                      <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted">
-                        {ar.services.amountUnit}
-                      </span>
-                    </div>
+                    <InputGroup
+                      dir="ltr"
+                      inputMode="decimal"
+                      disabled={!row.available}
+                      aria-label={`${ar.specialists.specialistShareColumn}: ${row.serviceName}`}
+                      value={row.specialistShare ? piastersToDecimalString(parseToPiasters(row.specialistShare)) : ""}
+                      onChange={(e) => {
+                        const cleaned = normalizeDigits(e.target.value);
+                        update(row.serviceId, {
+                          specialistShare: cleaned === "" ? null : piastersToDecimalString(safeParse(cleaned) ?? 0),
+                        });
+                      }}
+                      containerClassName="w-36 h-10"
+                      endAddon={<span className="text-xs">{ar.services.amountUnit}</span>}
+                    />
                   </td>
                   <td className="px-4 py-3 align-middle font-semibold">
                     {center !== null ? <span>{formatMoney(center)}</span> : "—"}

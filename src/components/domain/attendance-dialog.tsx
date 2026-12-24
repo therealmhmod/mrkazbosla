@@ -1,12 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
+import { SlowWaitNotice } from "@/components/domain/slow-wait-notice";
+import { showToast } from "@/components/domain/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, InputGroup, Select, Textarea } from "@/components/ui/input";
+import { runWithTimeout } from "@/lib/action-timeout";
+import { normalizeDigits } from "@/lib/digits";
 
 import { uploadFile } from "./assessment-form";
 import { ar } from "@/lib/i18n/ar";
@@ -48,6 +52,7 @@ export function AttendanceDialog({
   const [assessFile, setAssessFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const submittingRef = useRef(false);
 
   const price = parseToPiasters(priceDecimal);
   const discountPiasters = (() => {
@@ -62,29 +67,36 @@ export function AttendanceDialog({
   const center = finalPrice - share;
 
   function submit() {
+    if (submittingRef.current || isPending) return;
+    submittingRef.current = true;
     startTransition(async () => {
       setError(null);
       try {
         const uploaded = isAssessmentService && assessFile ? await uploadFile(assessFile) : null;
         const effectivePayNow =
           mode === "now" ? (payNowAmount || piastersToDecimalString(finalPrice)) : "0";
-        const result = await markAttended({
-          appointmentId,
-          discountOverride: discount || "0",
-          payNowAmount: effectivePayNow,
-          payMethod: mode === "now" ? payMethod : null,
-          assessment: isAssessmentService
-            ? { testName: testName.trim() || serviceName, resultSummary, reportText, file: uploaded }
-            : null,
-        });
+        const result = await runWithTimeout(() =>
+          markAttended({
+            appointmentId,
+            discountOverride: discount || "0",
+            payNowAmount: effectivePayNow,
+            payMethod: mode === "now" ? payMethod : null,
+            assessment: isAssessmentService
+              ? { testName: testName.trim() || serviceName, resultSummary, reportText, file: uploaded }
+              : null,
+          }),
+        );
         if (result.ok) {
+          showToast(ar.loading.actionDone, "success");
           onClose();
           router.refresh();
         } else {
-          setError(result.error);
+          setError(result.error ?? ar.actionErrors.generic);
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : ar.assessments.uploadFailed);
+      } finally {
+        submittingRef.current = false;
       }
     });
   }
@@ -119,12 +131,18 @@ export function AttendanceDialog({
       wide
       footer={
         <>
-          <Button variant="primary" onClick={submit} disabled={isPending}>
+          <Button
+            variant="primary"
+            onClick={submit}
+            loading={isPending}
+            loadingText={ar.loading.saving}
+          >
             {ar.billing.confirmAttendance}
           </Button>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             {ar.common.cancel}
           </Button>
+          <SlowWaitNotice pending={isPending} className="ms-auto" />
         </>
       }
     >
@@ -136,19 +154,14 @@ export function AttendanceDialog({
             </div>
           </Field>
           <Field label={ar.billing.discount} hint={ar.billing.discountHint}>
-            <div className="relative">
-              <Input
-                dir="ltr"
-                inputMode="decimal"
-                value={discount}
-                onChange={(e) => setDiscount(e.target.value)}
-                className="text-start pe-12"
-                aria-label={ar.billing.discount}
-              />
-              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted">
-                {ar.services.amountUnit}
-              </span>
-            </div>
+            <InputGroup
+              dir="ltr"
+              inputMode="decimal"
+              value={discount}
+              onChange={(e) => setDiscount(normalizeDigits(e.target.value))}
+              aria-label={ar.billing.discount}
+              endAddon={ar.services.amountUnit}
+            />
           </Field>
           <Field label={ar.billing.finalPrice}>
             <div className="h-11 flex items-center rounded-lg border border-primary px-3 text-sm font-bold">
